@@ -1,0 +1,58 @@
+import { apiRequest } from "./client";
+import type {
+	AuditLog,
+	BYDVehicle,
+	ChargerSpec,
+	EmissionFactor,
+	FinancingPartner,
+	Lead,
+	RefDataConfig,
+	TariffTable,
+} from "../types/admin";
+
+export const listVehicles = (): Promise<BYDVehicle[]> => apiRequest("/admin/vehicles");
+export const createVehicle = (payload: Partial<BYDVehicle>): Promise<BYDVehicle> =>
+	apiRequest("/admin/vehicles", { method: "POST", body: payload });
+export const updateVehicle = (id: string, payload: Partial<BYDVehicle>): Promise<BYDVehicle> =>
+	apiRequest(`/admin/vehicles/${id}`, { method: "PUT", body: payload });
+export const deleteVehicle = (id: string): Promise<{ status: string }> =>
+	apiRequest(`/admin/vehicles/${id}`, { method: "DELETE" });
+
+export const listTariffs = (): Promise<TariffTable[]> => apiRequest("/admin/tariffs");
+export const createTariff = (payload: Partial<TariffTable>): Promise<TariffTable> =>
+	apiRequest("/admin/tariffs", { method: "POST", body: payload });
+export const updateTariff = (id: string, payload: Partial<TariffTable>): Promise<TariffTable> =>
+	apiRequest(`/admin/tariffs/${id}`, { method: "PUT", body: payload });
+export const deleteTariff = (id: string): Promise<{ status: string }> =>
+	apiRequest(`/admin/tariffs/${id}`, { method: "DELETE" });
+
+export const listEmissions = (): Promise<EmissionFactor[]> => apiRequest("/admin/emission-factors");
+export const createEmission = (payload: Partial<EmissionFactor>): Promise<EmissionFactor> =>
+	apiRequest("/admin/emission-factors", { method: "POST", body: payload });
+export const updateEmission = (id: string, payload: Partial<EmissionFactor>): Promise<EmissionFactor> =>
+	apiRequest(`/admin/emission-factors/${id}`, { method: "PUT", body: payload });
+export const deleteEmission = (id: string): Promise<{ status: string }> =>
+	apiRequest(`/admin/emission-factors/${id}`, { method: "DELETE" });
+
+export const listFinancing = (): Promise<FinancingPartner[]> => apiRequest("/admin/financing-partners");
+export const createFinancing = (payload: Partial<FinancingPartner>): Promise<FinancingPartner> =>
+	apiRequest("/admin/financing-partners", { method: "POST", body: payload });
+export const updateFinancing = (id: string, payload: Partial<FinancingPartner>): Promise<FinancingPartner> =>
+	apiRequest(`/admin/financing-partners/${id}`, { method: "PUT", body: payload });
+export const deleteFinancing = (id: string): Promise<{ status: string }> =>
+	apiRequest(`/admin/financing-partners/${id}`, { method: "DELETE" });
+
+export const listChargers = (): Promise<ChargerSpec[]> => apiRequest("/admin/charger-specs");
+export const createCharger = (payload: Partial<ChargerSpec>): Promise<ChargerSpec> =>
+	apiRequest("/admin/charger-specs", { method: "POST", body: payload });
+export const updateCharger = (id: string, payload: Partial<ChargerSpec>): Promise<ChargerSpec> =>
+	apiRequest(`/admin/charger-specs/${id}`, { method: "PUT", body: payload });
+export const deleteCharger = (id: string): Promise<{ status: string }> =>
+	apiRequest(`/admin/charger-specs/${id}`, { method: "DELETE" });
+
+export const getRefConfig = (): Promise<RefDataConfig> => apiRequest("/admin/ref-config");
+export const updateRefConfig = (payload: Partial<RefDataConfig>): Promise<RefDataConfig> =>
+	apiRequest("/admin/ref-config", { method: "PUT", body: payload });
+
+export const listLeads = (): Promise<Lead[]> => apiRequest("/admin/leads");
+export const listAuditLogs = (): Promise<AuditLog[]> => apiRequest("/admin/audit-logs");

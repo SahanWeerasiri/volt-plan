@@ -1,0 +1,194 @@
+import uuid
+from datetime import date
+
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.security import hash_password
+from app.models.audit_log import AuditLog
+from app.models.byd_vehicle import BydVehicle
+from app.models.charger_spec import ChargerSpec
+from app.models.emission_factor import EmissionFactor
+from app.models.financing_partner import FinancingPartner
+from app.models.reference_data_config import ReferenceDataConfig
+from app.models.tariff_table import TariffTable
+from app.models.user import User
+
+
+async def seed_users(db: AsyncSession) -> dict[str, User]:
+    result = await db.execute(select(User))
+    if result.scalar_one_or_none():
+        return {}
+
+    admin = User(
+        id=uuid.uuid4(),
+        email="admin@jkh.com",
+        password_hash=hash_password("password123"),
+        company_name="JKH Volt-Plan",
+        sector="logistics",
+        contact_name="Admin",
+        phone="94 11 555 0100",
+        role="admin",
+        is_verified=True,
+    )
+    sales = User(
+        id=uuid.uuid4(),
+        email="sales@jkh.com",
+        password_hash=hash_password("password123"),
+        company_name="JKH Sales",
+        sector="fmcg",
+        contact_name="Sales Rep",
+        phone="94 11 555 0101",
+        role="sales_rep",
+        is_verified=True,
+    )
+    client = User(
+        id=uuid.uuid4(),
+        email="client@acme.lk",
+        password_hash=hash_password("password123"),
+        company_name="Acme Logistics",
+        sector="logistics",
+        contact_name="Nimali Perera",
+        phone="94 77 123 4567",
+        role="corporate_client",
+        is_verified=True,
+        assigned_rep_id=sales.id,
+    )
+
+    db.add_all([admin, sales, client])
+    await db.flush()
+    return {"admin": admin, "sales": sales, "client": client}
+
+
+async def seed_reference_data(db: AsyncSession, admin: User | None) -> None:
+    vehicles = [
+        BydVehicle(
+            model_name="BYD T3 Van",
+            vehicle_type="van",
+            wltp_range_km=300,
+            real_world_range_km=240,
+            battery_capacity_kwh=44.9,
+            payload_kg=780,
+            passenger_capacity=2,
+            cargo_volume_m3=3.5,
+            base_consumption_kwh_km=0.18,
+            purchase_price_lkr=19500000,
+            annual_maintenance_lkr=450000,
+            ideal_use_case="Urban last-mile delivery",
+            charging_type="AC",
+            max_charge_rate_kw=7.0,
+            is_active=True,
+        ),
+        BydVehicle(
+            model_name="BYD eTP3",
+            vehicle_type="pickup",
+            wltp_range_km=280,
+            real_world_range_km=224,
+            battery_capacity_kwh=44.9,
+            payload_kg=720,
+            passenger_capacity=2,
+            cargo_volume_m3=3.3,
+            base_consumption_kwh_km=0.19,
+            purchase_price_lkr=17500000,
+            annual_maintenance_lkr=420000,
+            ideal_use_case="Urban distribution",
+            charging_type="AC",
+            max_charge_rate_kw=7.0,
+            is_active=True,
+        ),
+    ]
+
+    tariffs = [
+        TariffTable(
+            tariff_category="industrial",
+            base_rate_per_kwh=47.5,
+            demand_charge_kva=1200,
+            fuel_adj_surcharge=3.5,
+            fixed_charge_month=2500,
+            effective_from=date.today(),
+            is_current=True,
+            source_ref="PUCSL Apr 2026",
+        )
+    ]
+
+    emissions = [
+        EmissionFactor(
+            factor_type="diesel_co2e",
+            value=2.70,
+            unit="kg_co2e_per_litre",
+            source="IPCC",
+            effective_from=date.today(),
+            is_current=True,
+        ),
+        EmissionFactor(
+            factor_type="grid_intensity",
+            value=0.62,
+            unit="kg_co2_per_kwh",
+            source="SEA",
+            effective_from=date.today(),
+            is_current=True,
+        ),
+    ]
+
+    financing = [
+        FinancingPartner(
+            partner_name="JKH Finance",
+            annual_rate_pct=14.5,
+            min_tenure_months=24,
+            max_tenure_months=84,
+            min_down_pct=20,
+            processing_fee_pct=1.5,
+            is_active=True,
+        )
+    ]
+
+    chargers = [
+        ChargerSpec(
+            charger_type="AC_22kW",
+            power_kw=22,
+            unit_cost_lkr=950000,
+            civil_works_cost_lkr=250000,
+            panel_upgrade_cost_lkr=180000,
+            is_active=True,
+        ),
+        ChargerSpec(
+            charger_type="DC_60kW",
+            power_kw=60,
+            unit_cost_lkr=4200000,
+            civil_works_cost_lkr=650000,
+            panel_upgrade_cost_lkr=400000,
+            is_active=True,
+        ),
+    ]
+
+    ref_config = ReferenceDataConfig(
+        diesel_price_lkr=380,
+        usd_lkr_rate=325,
+        vcm_price_usd_tonne=12,
+        solar_discount_factor=0.0,
+        updated_by=admin.id if admin else None,
+    )
+
+    db.add_all(vehicles + tariffs + emissions + financing + chargers + [ref_config])
+
+
+async def seed_audit(db: AsyncSession, admin: User | None) -> None:
+    if not admin:
+        return
+    db.add(
+        AuditLog(
+            user_id=admin.id,
+            action="seed_data",
+            entity_type="system",
+            entity_id=admin.id,
+            metadata={"note": "Initial seed"},
+        )
+    )
+
+
+async def run_seed(db: AsyncSession) -> None:
+    users = await seed_users(db)
+    admin = users.get("admin")
+    await seed_reference_data(db, admin)
+    await seed_audit(db, admin)
+    await db.commit()

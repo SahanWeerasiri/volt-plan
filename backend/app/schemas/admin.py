@@ -1,0 +1,225 @@
+from datetime import date, datetime
+
+from pydantic import BaseModel, ConfigDict
+
+
+class BydVehicleOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    model_name: str
+    vehicle_type: str | None = None
+    real_world_range_km: float | None = None
+    payload_kg: float | None = None
+    purchase_price_lkr: float | None = None
+    is_active: bool
+
+
+class BydVehicleCreate(BaseModel):
+    model_name: str
+    vehicle_type: str | None = None
+    wltp_range_km: float | None = None
+    real_world_range_km: float | None = None
+    battery_capacity_kwh: float | None = None
+    payload_kg: float | None = None
+    passenger_capacity: int | None = None
+    cargo_volume_m3: float | None = None
+    base_consumption_kwh_km: float | None = None
+    purchase_price_lkr: float | None = None
+    annual_maintenance_lkr: float | None = None
+    ideal_use_case: str | None = None
+    charging_type: str | None = None
+    max_charge_rate_kw: float | None = None
+    is_active: bool = True
+
+
+class BydVehicleUpdate(BaseModel):
+    model_name: str | None = None
+    vehicle_type: str | None = None
+    wltp_range_km: float | None = None
+    real_world_range_km: float | None = None
+    battery_capacity_kwh: float | None = None
+    payload_kg: float | None = None
+    passenger_capacity: int | None = None
+    cargo_volume_m3: float | None = None
+    base_consumption_kwh_km: float | None = None
+    purchase_price_lkr: float | None = None
+    annual_maintenance_lkr: float | None = None
+    ideal_use_case: str | None = None
+    charging_type: str | None = None
+    max_charge_rate_kw: float | None = None
+    is_active: bool | None = None
+
+
+class TariffTableOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    tariff_category: str
+    base_rate_per_kwh: float
+    demand_charge_kva: float | None = None
+    fuel_adj_surcharge: float | None = None
+    fixed_charge_month: float | None = None
+    effective_from: date
+    is_current: bool
+    source_ref: str | None = None
+
+
+class TariffTableCreate(BaseModel):
+    tariff_category: str
+    base_rate_per_kwh: float
+    demand_charge_kva: float | None = None
+    fuel_adj_surcharge: float | None = None
+    fixed_charge_month: float | None = None
+    effective_from: date
+    is_current: bool = True
+    source_ref: str | None = None
+
+
+class TariffTableUpdate(BaseModel):
+    tariff_category: str | None = None
+    base_rate_per_kwh: float | None = None
+    demand_charge_kva: float | None = None
+    fuel_adj_surcharge: float | None = None
+    fixed_charge_month: float | None = None
+    effective_from: date | None = None
+    is_current: bool | None = None
+    source_ref: str | None = None
+
+
+class EmissionFactorOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    factor_type: str
+    value: float
+    unit: str | None = None
+    source: str | None = None
+    effective_from: date
+    is_current: bool
+
+
+class EmissionFactorCreate(BaseModel):
+    factor_type: str
+    value: float
+    unit: str | None = None
+    source: str | None = None
+    effective_from: date
+    is_current: bool = True
+    notes: str | None = None
+
+
+class EmissionFactorUpdate(BaseModel):
+    factor_type: str | None = None
+    value: float | None = None
+    unit: str | None = None
+    source: str | None = None
+    effective_from: date | None = None
+    is_current: bool | None = None
+    notes: str | None = None
+
+
+class FinancingPartnerOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    partner_name: str
+    annual_rate_pct: float
+    min_tenure_months: int | None = None
+    max_tenure_months: int | None = None
+    min_down_pct: float | None = None
+    processing_fee_pct: float | None = None
+    is_active: bool
+
+
+class FinancingPartnerCreate(BaseModel):
+    partner_name: str
+    annual_rate_pct: float
+    min_tenure_months: int | None = None
+    max_tenure_months: int | None = None
+    min_down_pct: float | None = None
+    processing_fee_pct: float | None = None
+    is_active: bool = True
+
+
+class FinancingPartnerUpdate(BaseModel):
+    partner_name: str | None = None
+    annual_rate_pct: float | None = None
+    min_tenure_months: int | None = None
+    max_tenure_months: int | None = None
+    min_down_pct: float | None = None
+    processing_fee_pct: float | None = None
+    is_active: bool | None = None
+
+
+class ChargerSpecOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    charger_type: str | None = None
+    power_kw: float | None = None
+    unit_cost_lkr: float | None = None
+    civil_works_cost_lkr: float | None = None
+    panel_upgrade_cost_lkr: float | None = None
+    is_active: bool
+
+
+class ChargerSpecCreate(BaseModel):
+    charger_type: str | None = None
+    power_kw: float | None = None
+    unit_cost_lkr: float | None = None
+    civil_works_cost_lkr: float | None = None
+    panel_upgrade_cost_lkr: float | None = None
+    is_active: bool = True
+
+
+class ChargerSpecUpdate(BaseModel):
+    charger_type: str | None = None
+    power_kw: float | None = None
+    unit_cost_lkr: float | None = None
+    civil_works_cost_lkr: float | None = None
+    panel_upgrade_cost_lkr: float | None = None
+    is_active: bool | None = None
+
+
+class ReferenceDataConfigOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    diesel_price_lkr: float
+    usd_lkr_rate: float
+    vcm_price_usd_tonne: float
+    solar_discount_factor: float | None = None
+    updated_at: datetime | None = None
+    updated_by: str | None = None
+
+
+class ReferenceDataConfigUpdate(BaseModel):
+    diesel_price_lkr: float | None = None
+    usd_lkr_rate: float | None = None
+    vcm_price_usd_tonne: float | None = None
+    solar_discount_factor: float | None = None
+
+
+class LeadOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    user_id: str | None = None
+    vehicle_id: str | None = None
+    assigned_rep_id: str | None = None
+    source_module: str | None = None
+    status: str | None = None
+    notes: str | None = None
+    created_at: datetime | None = None
+
+
+class AuditLogOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    user_id: str | None = None
+    action: str | None = None
+    entity_type: str | None = None
+    entity_id: str | None = None
+    created_at: datetime | None = None

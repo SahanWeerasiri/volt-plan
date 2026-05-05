@@ -1,0 +1,83 @@
+export type BYDVehicle = {
+	id: string;
+	model_name: string;
+	vehicle_type: string | null;
+	real_world_range_km: number | null;
+	payload_kg: number | null;
+	purchase_price_lkr: number | null;
+	is_active: boolean;
+};
+
+export type TariffTable = {
+	id: string;
+	tariff_category: string;
+	base_rate_per_kwh: number;
+	demand_charge_kva: number | null;
+	fuel_adj_surcharge: number | null;
+	fixed_charge_month: number | null;
+	effective_from: string;
+	is_current: boolean;
+	source_ref?: string | null;
+};
+
+export type EmissionFactor = {
+	id: string;
+	factor_type: string;
+	value: number;
+	unit: string | null;
+	source?: string | null;
+	effective_from: string;
+	is_current: boolean;
+	notes?: string | null;
+};
+
+export type FinancingPartner = {
+	id: string;
+	partner_name: string;
+	annual_rate_pct: number;
+	min_tenure_months: number | null;
+	max_tenure_months: number | null;
+	min_down_pct?: number | null;
+	processing_fee_pct?: number | null;
+	is_active: boolean;
+};
+
+export type ChargerSpec = {
+	id: string;
+	charger_type: string | null;
+	power_kw: number | null;
+	unit_cost_lkr: number | null;
+	civil_works_cost_lkr?: number | null;
+	panel_upgrade_cost_lkr?: number | null;
+	is_active: boolean;
+};
+
+export type RefDataConfig = {
+	id?: string;
+	diesel_price_lkr: number;
+	usd_lkr_rate: number;
+	vcm_price_usd_tonne: number;
+	solar_discount_factor?: number | null;
+	updated_at?: string | null;
+	updated_by?: string | null;
+};
+
+export type Lead = {
+	id: string;
+	user_id?: string | null;
+	vehicle_id?: string | null;
+	assigned_rep_id?: string | null;
+	source_module?: string | null;
+	status?: string | null;
+	notes?: string | null;
+	created_at?: string | null;
+};
+
+export type AuditLog = {
+	id: string;
+	user_id?: string | null;
+	action?: string | null;
+	entity_type?: string | null;
+	entity_id?: string | null;
+	created_at?: string | null;
+};

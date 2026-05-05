@@ -1,0 +1,496 @@
+from typing import Any
+
+from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.dependencies import require_admin
+from app.db.session import get_db
+from app.models.audit_log import AuditLog
+from app.models.byd_vehicle import BydVehicle
+from app.models.charger_spec import ChargerSpec
+from app.models.emission_factor import EmissionFactor
+from app.models.financing_partner import FinancingPartner
+from app.models.lead import Lead
+from app.models.reference_data_config import ReferenceDataConfig
+from app.models.reference_data_version import ReferenceDataVersion
+from app.models.tariff_table import TariffTable
+from app.models.user import User
+from app.schemas.admin import (
+    AuditLogOut,
+    BydVehicleOut,
+    BydVehicleCreate,
+    BydVehicleUpdate,
+    ChargerSpecOut,
+    ChargerSpecCreate,
+    ChargerSpecUpdate,
+    EmissionFactorOut,
+    EmissionFactorCreate,
+    EmissionFactorUpdate,
+    FinancingPartnerOut,
+    FinancingPartnerCreate,
+    FinancingPartnerUpdate,
+    LeadOut,
+    ReferenceDataConfigOut,
+    ReferenceDataConfigUpdate,
+    TariffTableOut,
+    TariffTableCreate,
+    TariffTableUpdate,
+)
+from app.services.audit_service import log as log_audit
+
+router = APIRouter(dependencies=[Depends(require_admin)])
+
+
+def _model_to_dict(model: Any) -> dict:
+    return {key: value for key, value in model.__dict__.items() if not key.startswith("_")}
+
+
+
+def _record_version(
+    db: AsyncSession,
+    table_name: str,
+    record_id: Any,
+    previous_value: dict | None,
+    new_value: dict | None,
+    changed_by: str | None,
+) -> None:
+    version = ReferenceDataVersion(
+        table_name=table_name,
+        record_id=record_id,
+        changed_by=changed_by,
+        previous_value=previous_value,
+        new_value=new_value,
+    )
+    db.add(version)
+
+
+@router.get("/vehicles", response_model=list[BydVehicleOut])
+async def list_vehicles(db: AsyncSession = Depends(get_db)):
+    result = await db.execute(select(BydVehicle))
+    return result.scalars().all()
+
+
+@router.post("/vehicles", response_model=BydVehicleOut)
+async def create_vehicle(payload: BydVehicleCreate, db: AsyncSession = Depends(get_db), current_user=Depends(require_admin)):
+    vehicle = BydVehicle(**payload.model_dump())
+    db.add(vehicle)
+    await db.flush()
+    _record_version(db, "byd_vehicles", vehicle.id, None, _model_to_dict(vehicle), str(current_user.id))
+    await log_audit(
+        db,
+        str(current_user.id),
+        action="admin_create",
+        entity_type="byd_vehicle",
+        entity_id=str(vehicle.id),
+        metadata={"model_name": vehicle.model_name},
+    )
+    await db.commit()
+    await db.refresh(vehicle)
+    return vehicle
+
+
+@router.put("/vehicles/{vehicle_id}", response_model=BydVehicleOut)
+async def update_vehicle(vehicle_id: str, payload: BydVehicleUpdate, db: AsyncSession = Depends(get_db), current_user=Depends(require_admin)):
+    result = await db.execute(select(BydVehicle).where(BydVehicle.id == vehicle_id))
+    vehicle = result.scalar_one_or_none()
+    if not vehicle:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Vehicle not found")
+    previous = _model_to_dict(vehicle)
+    for key, value in payload.model_dump(exclude_unset=True).items():
+        setattr(vehicle, key, value)
+    await db.flush()
+    _record_version(db, "byd_vehicles", vehicle.id, previous, _model_to_dict(vehicle), str(current_user.id))
+    await log_audit(
+        db,
+        str(current_user.id),
+        action="admin_update",
+        entity_type="byd_vehicle",
+        entity_id=str(vehicle.id),
+        metadata={"model_name": vehicle.model_name},
+    )
+    await db.commit()
+    await db.refresh(vehicle)
+    return vehicle
+
+
+@router.delete("/vehicles/{vehicle_id}")
+async def delete_vehicle(vehicle_id: str, db: AsyncSession = Depends(get_db), current_user=Depends(require_admin)):
+    result = await db.execute(select(BydVehicle).where(BydVehicle.id == vehicle_id))
+    vehicle = result.scalar_one_or_none()
+    if not vehicle:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Vehicle not found")
+    previous = _model_to_dict(vehicle)
+    _record_version(db, "byd_vehicles", vehicle.id, previous, None, str(current_user.id))
+    await log_audit(
+        db,
+        str(current_user.id),
+        action="admin_delete",
+        entity_type="byd_vehicle",
+        entity_id=str(vehicle.id),
+        metadata={"model_name": vehicle.model_name},
+    )
+    await db.delete(vehicle)
+    await db.commit()
+    return {"status": "deleted"}
+
+
+@router.get("/tariffs", response_model=list[TariffTableOut])
+async def list_tariffs(db: AsyncSession = Depends(get_db)):
+    result = await db.execute(select(TariffTable))
+    return result.scalars().all()
+
+
+@router.post("/tariffs", response_model=TariffTableOut)
+async def create_tariff(payload: TariffTableCreate, db: AsyncSession = Depends(get_db), current_user=Depends(require_admin)):
+    tariff = TariffTable(**payload.model_dump())
+    db.add(tariff)
+    await db.flush()
+    _record_version(db, "tariff_tables", tariff.id, None, _model_to_dict(tariff), str(current_user.id))
+    await log_audit(
+        db,
+        str(current_user.id),
+        action="admin_create",
+        entity_type="tariff_table",
+        entity_id=str(tariff.id),
+        metadata={"tariff_category": tariff.tariff_category},
+    )
+    await db.commit()
+    await db.refresh(tariff)
+    return tariff
+
+
+@router.put("/tariffs/{tariff_id}", response_model=TariffTableOut)
+async def update_tariff(tariff_id: str, payload: TariffTableUpdate, db: AsyncSession = Depends(get_db), current_user=Depends(require_admin)):
+    result = await db.execute(select(TariffTable).where(TariffTable.id == tariff_id))
+    tariff = result.scalar_one_or_none()
+    if not tariff:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Tariff not found")
+    previous = _model_to_dict(tariff)
+    for key, value in payload.model_dump(exclude_unset=True).items():
+        setattr(tariff, key, value)
+    await db.flush()
+    _record_version(db, "tariff_tables", tariff.id, previous, _model_to_dict(tariff), str(current_user.id))
+    await log_audit(
+        db,
+        str(current_user.id),
+        action="admin_update",
+        entity_type="tariff_table",
+        entity_id=str(tariff.id),
+        metadata={"tariff_category": tariff.tariff_category},
+    )
+    await db.commit()
+    await db.refresh(tariff)
+    return tariff
+
+
+@router.delete("/tariffs/{tariff_id}")
+async def delete_tariff(tariff_id: str, db: AsyncSession = Depends(get_db), current_user=Depends(require_admin)):
+    result = await db.execute(select(TariffTable).where(TariffTable.id == tariff_id))
+    tariff = result.scalar_one_or_none()
+    if not tariff:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Tariff not found")
+    previous = _model_to_dict(tariff)
+    _record_version(db, "tariff_tables", tariff.id, previous, None, str(current_user.id))
+    await log_audit(
+        db,
+        str(current_user.id),
+        action="admin_delete",
+        entity_type="tariff_table",
+        entity_id=str(tariff.id),
+        metadata={"tariff_category": tariff.tariff_category},
+    )
+    await db.delete(tariff)
+    await db.commit()
+    return {"status": "deleted"}
+
+
+@router.get("/emission-factors", response_model=list[EmissionFactorOut])
+async def list_emission_factors(db: AsyncSession = Depends(get_db)):
+    result = await db.execute(select(EmissionFactor))
+    return result.scalars().all()
+
+
+@router.post("/emission-factors", response_model=EmissionFactorOut)
+async def create_emission_factor(payload: EmissionFactorCreate, db: AsyncSession = Depends(get_db), current_user=Depends(require_admin)):
+    factor = EmissionFactor(**payload.model_dump())
+    db.add(factor)
+    await db.flush()
+    _record_version(db, "emission_factors", factor.id, None, _model_to_dict(factor), str(current_user.id))
+    await log_audit(
+        db,
+        str(current_user.id),
+        action="admin_create",
+        entity_type="emission_factor",
+        entity_id=str(factor.id),
+        metadata={"factor_type": factor.factor_type},
+    )
+    await db.commit()
+    await db.refresh(factor)
+    return factor
+
+
+@router.put("/emission-factors/{factor_id}", response_model=EmissionFactorOut)
+async def update_emission_factor(factor_id: str, payload: EmissionFactorUpdate, db: AsyncSession = Depends(get_db), current_user=Depends(require_admin)):
+    result = await db.execute(select(EmissionFactor).where(EmissionFactor.id == factor_id))
+    factor = result.scalar_one_or_none()
+    if not factor:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Emission factor not found")
+    previous = _model_to_dict(factor)
+    for key, value in payload.model_dump(exclude_unset=True).items():
+        setattr(factor, key, value)
+    await db.flush()
+    _record_version(db, "emission_factors", factor.id, previous, _model_to_dict(factor), str(current_user.id))
+    await log_audit(
+        db,
+        str(current_user.id),
+        action="admin_update",
+        entity_type="emission_factor",
+        entity_id=str(factor.id),
+        metadata={"factor_type": factor.factor_type},
+    )
+    await db.commit()
+    await db.refresh(factor)
+    return factor
+
+
+@router.delete("/emission-factors/{factor_id}")
+async def delete_emission_factor(factor_id: str, db: AsyncSession = Depends(get_db), current_user=Depends(require_admin)):
+    result = await db.execute(select(EmissionFactor).where(EmissionFactor.id == factor_id))
+    factor = result.scalar_one_or_none()
+    if not factor:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Emission factor not found")
+    previous = _model_to_dict(factor)
+    _record_version(db, "emission_factors", factor.id, previous, None, str(current_user.id))
+    await log_audit(
+        db,
+        str(current_user.id),
+        action="admin_delete",
+        entity_type="emission_factor",
+        entity_id=str(factor.id),
+        metadata={"factor_type": factor.factor_type},
+    )
+    await db.delete(factor)
+    await db.commit()
+    return {"status": "deleted"}
+
+
+@router.get("/financing-partners", response_model=list[FinancingPartnerOut])
+async def list_financing(db: AsyncSession = Depends(get_db)):
+    result = await db.execute(select(FinancingPartner))
+    return result.scalars().all()
+
+
+@router.post("/financing-partners", response_model=FinancingPartnerOut)
+async def create_financing(payload: FinancingPartnerCreate, db: AsyncSession = Depends(get_db), current_user=Depends(require_admin)):
+    partner = FinancingPartner(**payload.model_dump())
+    db.add(partner)
+    await db.flush()
+    _record_version(db, "financing_partners", partner.id, None, _model_to_dict(partner), str(current_user.id))
+    await log_audit(
+        db,
+        str(current_user.id),
+        action="admin_create",
+        entity_type="financing_partner",
+        entity_id=str(partner.id),
+        metadata={"partner_name": partner.partner_name},
+    )
+    await db.commit()
+    await db.refresh(partner)
+    return partner
+
+
+@router.put("/financing-partners/{partner_id}", response_model=FinancingPartnerOut)
+async def update_financing(partner_id: str, payload: FinancingPartnerUpdate, db: AsyncSession = Depends(get_db), current_user=Depends(require_admin)):
+    result = await db.execute(select(FinancingPartner).where(FinancingPartner.id == partner_id))
+    partner = result.scalar_one_or_none()
+    if not partner:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Financing partner not found")
+    previous = _model_to_dict(partner)
+    for key, value in payload.model_dump(exclude_unset=True).items():
+        setattr(partner, key, value)
+    await db.flush()
+    _record_version(db, "financing_partners", partner.id, previous, _model_to_dict(partner), str(current_user.id))
+    await log_audit(
+        db,
+        str(current_user.id),
+        action="admin_update",
+        entity_type="financing_partner",
+        entity_id=str(partner.id),
+        metadata={"partner_name": partner.partner_name},
+    )
+    await db.commit()
+    await db.refresh(partner)
+    return partner
+
+
+@router.delete("/financing-partners/{partner_id}")
+async def delete_financing(partner_id: str, db: AsyncSession = Depends(get_db), current_user=Depends(require_admin)):
+    result = await db.execute(select(FinancingPartner).where(FinancingPartner.id == partner_id))
+    partner = result.scalar_one_or_none()
+    if not partner:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Financing partner not found")
+    previous = _model_to_dict(partner)
+    _record_version(db, "financing_partners", partner.id, previous, None, str(current_user.id))
+    await log_audit(
+        db,
+        str(current_user.id),
+        action="admin_delete",
+        entity_type="financing_partner",
+        entity_id=str(partner.id),
+        metadata={"partner_name": partner.partner_name},
+    )
+    await db.delete(partner)
+    await db.commit()
+    return {"status": "deleted"}
+
+
+@router.get("/charger-specs", response_model=list[ChargerSpecOut])
+async def list_chargers(db: AsyncSession = Depends(get_db)):
+    result = await db.execute(select(ChargerSpec))
+    return result.scalars().all()
+
+
+@router.post("/charger-specs", response_model=ChargerSpecOut)
+async def create_charger(payload: ChargerSpecCreate, db: AsyncSession = Depends(get_db), current_user=Depends(require_admin)):
+    charger = ChargerSpec(**payload.model_dump())
+    db.add(charger)
+    await db.flush()
+    _record_version(db, "charger_specs", charger.id, None, _model_to_dict(charger), str(current_user.id))
+    await log_audit(
+        db,
+        str(current_user.id),
+        action="admin_create",
+        entity_type="charger_spec",
+        entity_id=str(charger.id),
+        metadata={"charger_type": charger.charger_type},
+    )
+    await db.commit()
+    await db.refresh(charger)
+    return charger
+
+
+@router.put("/charger-specs/{charger_id}", response_model=ChargerSpecOut)
+async def update_charger(charger_id: str, payload: ChargerSpecUpdate, db: AsyncSession = Depends(get_db), current_user=Depends(require_admin)):
+    result = await db.execute(select(ChargerSpec).where(ChargerSpec.id == charger_id))
+    charger = result.scalar_one_or_none()
+    if not charger:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Charger spec not found")
+    previous = _model_to_dict(charger)
+    for key, value in payload.model_dump(exclude_unset=True).items():
+        setattr(charger, key, value)
+    await db.flush()
+    _record_version(db, "charger_specs", charger.id, previous, _model_to_dict(charger), str(current_user.id))
+    await log_audit(
+        db,
+        str(current_user.id),
+        action="admin_update",
+        entity_type="charger_spec",
+        entity_id=str(charger.id),
+        metadata={"charger_type": charger.charger_type},
+    )
+    await db.commit()
+    await db.refresh(charger)
+    return charger
+
+
+@router.delete("/charger-specs/{charger_id}")
+async def delete_charger(charger_id: str, db: AsyncSession = Depends(get_db), current_user=Depends(require_admin)):
+    result = await db.execute(select(ChargerSpec).where(ChargerSpec.id == charger_id))
+    charger = result.scalar_one_or_none()
+    if not charger:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Charger spec not found")
+    previous = _model_to_dict(charger)
+    _record_version(db, "charger_specs", charger.id, previous, None, str(current_user.id))
+    await log_audit(
+        db,
+        str(current_user.id),
+        action="admin_delete",
+        entity_type="charger_spec",
+        entity_id=str(charger.id),
+        metadata={"charger_type": charger.charger_type},
+    )
+    await db.delete(charger)
+    await db.commit()
+    return {"status": "deleted"}
+
+
+@router.get("/ref-config", response_model=ReferenceDataConfigOut | None)
+async def get_ref_config(db: AsyncSession = Depends(get_db)):
+    result = await db.execute(select(ReferenceDataConfig))
+    return result.scalar_one_or_none()
+
+
+@router.put("/ref-config", response_model=ReferenceDataConfigOut)
+async def update_ref_config(
+    payload: ReferenceDataConfigUpdate,
+    db: AsyncSession = Depends(get_db),
+    current_user=Depends(require_admin),
+):
+    result = await db.execute(select(ReferenceDataConfig))
+    config = result.scalar_one_or_none()
+    if not config:
+        config = ReferenceDataConfig(
+            diesel_price_lkr=payload.diesel_price_lkr or 0,
+            usd_lkr_rate=payload.usd_lkr_rate or 0,
+            vcm_price_usd_tonne=payload.vcm_price_usd_tonne or 0,
+            solar_discount_factor=payload.solar_discount_factor or 0,
+            updated_by=current_user.id,
+        )
+        db.add(config)
+        await db.flush()
+        _record_version(db, "reference_data_config", config.id, None, _model_to_dict(config), str(current_user.id))
+        await log_audit(
+            db,
+            str(current_user.id),
+            action="admin_create",
+            entity_type="reference_data_config",
+            entity_id=str(config.id),
+        )
+        await db.commit()
+        await db.refresh(config)
+        return config
+
+    previous = _model_to_dict(config)
+    for key, value in payload.model_dump(exclude_unset=True).items():
+        setattr(config, key, value)
+    config.updated_by = current_user.id
+    await db.flush()
+    _record_version(db, "reference_data_config", config.id, previous, _model_to_dict(config), str(current_user.id))
+    await log_audit(
+        db,
+        str(current_user.id),
+        action="admin_update",
+        entity_type="reference_data_config",
+        entity_id=str(config.id),
+    )
+    await db.commit()
+    await db.refresh(config)
+    return config
+
+
+@router.get("/users", response_model=list[dict])
+async def list_users(db: AsyncSession = Depends(get_db)):
+    result = await db.execute(select(User))
+    return [
+        {
+            "id": str(user.id),
+            "email": user.email,
+            "role": user.role,
+            "company_name": user.company_name,
+            "assigned_rep_id": str(user.assigned_rep_id) if user.assigned_rep_id else None,
+        }
+        for user in result.scalars().all()
+    ]
+
+
+@router.get("/leads", response_model=list[LeadOut])
+async def list_leads(db: AsyncSession = Depends(get_db)):
+    result = await db.execute(select(Lead))
+    return result.scalars().all()
+
+
+@router.get("/audit-logs", response_model=list[AuditLogOut])
+async def list_audit_logs(db: AsyncSession = Depends(get_db)):
+    result = await db.execute(select(AuditLog))
+    return result.scalars().all()

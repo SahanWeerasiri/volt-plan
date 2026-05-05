@@ -1,0 +1,152 @@
+import uuid
+
+from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.dependencies import get_current_user
+from app.db.session import get_db
+from app.models.byd_vehicle import BydVehicle
+from app.models.emission_factor import EmissionFactor
+from app.models.generated_report import GeneratedReport
+from app.models.reference_data_config import ReferenceDataConfig
+from app.schemas.common import ReportOut
+from app.schemas.esg import EsgCalculateRequest, EsgReportCreate, EsgResult
+from app.services.esg_service import (
+	calc_carbon_credit_value,
+	calc_co2_savings,
+	calc_diesel_emissions,
+	calc_ev_emissions,
+	calc_km_not_driven,
+	calc_trees_equivalent,
+)
+from app.services.audit_service import log as log_audit
+from app.services.pdf_service import render_esg_report
+from app.services.s3_service import upload_pdf
+
+router = APIRouter()
+
+
+@router.post("/calculate", response_model=EsgResult)
+async def calculate_esg(payload: EsgCalculateRequest, db: AsyncSession = Depends(get_db)):
+	vehicle = await db.scalar(select(BydVehicle).where(BydVehicle.id == payload.vehicle_id))
+	if not vehicle:
+		raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Vehicle not found")
+
+	diesel_factor = await db.scalar(
+		select(EmissionFactor).where(EmissionFactor.factor_type == "diesel_co2e")
+	)
+	grid_factor = await db.scalar(
+		select(EmissionFactor).where(EmissionFactor.factor_type == "grid_intensity")
+	)
+	if not diesel_factor or not grid_factor:
+		raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Emission factors not found")
+
+	ref_config = await db.scalar(select(ReferenceDataConfig))
+	usd_lkr = float(ref_config.usd_lkr_rate) if ref_config else 0
+	vcm_usd = float(ref_config.vcm_price_usd_tonne) if ref_config else 0
+
+	diesel_co2 = calc_diesel_emissions(
+		fleet_size=payload.fleet_size,
+		daily_km=payload.daily_distance_km,
+		fuel_l100=payload.fuel_consumption_l100km,
+		working_days=payload.working_days_year,
+		factor=float(diesel_factor.value),
+	)
+	ev_co2 = calc_ev_emissions(
+		fleet_size=payload.fleet_size,
+		daily_km=payload.daily_distance_km,
+		kwh_km=float(vehicle.base_consumption_kwh_km or 0),
+		working_days=payload.working_days_year,
+		grid_intensity=float(grid_factor.value),
+		solar_pct=payload.solar_contribution_pct,
+	)
+	saved = calc_co2_savings(diesel_co2, ev_co2)
+	trees = calc_trees_equivalent(saved)
+	km_not_driven = calc_km_not_driven(saved)
+	carbon_value = calc_carbon_credit_value(saved / 1000.0, vcm_usd, usd_lkr)
+
+	return EsgResult(
+		diesel_annual_tco2=diesel_co2,
+		ev_annual_tco2=ev_co2,
+		annual_saved_tco2=saved,
+		trees_equivalent=trees,
+		km_not_driven=km_not_driven,
+		carbon_credit_value_lkr=carbon_value,
+	)
+
+
+@router.post("/reports", response_model=ReportOut)
+async def create_report(
+	payload: EsgReportCreate,
+	db: AsyncSession = Depends(get_db),
+	current_user=Depends(get_current_user),
+):
+	report_data = {
+		**payload.input_snapshot,
+		**payload.output_snapshot,
+		"client_name": payload.input_snapshot.get("client_name")
+		or payload.input_snapshot.get("company_name")
+		or "Client",
+		"legal_disclaimer": (
+			"This report contains estimates based on user inputs and published reference data. "
+			"It does not constitute financial, legal, or regulatory advice."
+		),
+	}
+	if not payload.data_versions:
+		emission_factors = await db.execute(select(EmissionFactor))
+		ref_config = await db.scalar(select(ReferenceDataConfig))
+		payload.data_versions = {
+			"emission_factors": [
+				{
+					"id": str(factor.id),
+					"factor_type": factor.factor_type,
+					"value": float(factor.value),
+					"effective_from": str(factor.effective_from),
+				}
+				for factor in emission_factors.scalars().all()
+			],
+			"reference_data_config": (
+				{
+					"id": str(ref_config.id),
+					"updated_at": str(ref_config.updated_at),
+				}
+				if ref_config
+				else None
+			),
+		}
+	pdf_bytes = render_esg_report(report_data)
+	file_name = f"esg-report-{current_user.id}-{uuid.uuid4()}.pdf"
+	file_id = upload_pdf(file_name, pdf_bytes)
+	report = GeneratedReport(
+		user_id=current_user.id,
+		session_id=payload.session_id,
+		report_type="esg",
+		s3_key=file_id,
+		input_snapshot=payload.input_snapshot,
+		data_versions=payload.data_versions or {},
+	)
+	db.add(report)
+	await db.flush()
+	await log_audit(
+		db,
+		str(current_user.id),
+		action="report_generated",
+		entity_type="generated_report",
+		entity_id=str(report.id),
+		metadata={"report_type": "esg"},
+	)
+	await db.commit()
+	await db.refresh(report)
+	return report
+
+
+@router.get("/reports", response_model=list[ReportOut])
+async def list_reports(
+	db: AsyncSession = Depends(get_db),
+	current_user=Depends(get_current_user),
+):
+	result = await db.execute(
+		select(GeneratedReport).where(GeneratedReport.user_id == current_user.id)
+	)
+	return result.scalars().all()

@@ -1,0 +1,8 @@
+export const DEFAULT_SOC_BUFFER = 15;
+export const DEFAULT_DISCOUNT_RATE = 12;
+export const WORKING_DAYS_MONTH = 26;
+export const WORKING_DAYS_YEAR = 312;
+export const WLTP_REAL_WORLD_DISCOUNT = 0.8;
+export const REGEN_RECOVERY_FACTOR = 0.65;
+export const DEFAULT_DIESEL_ESCALATION = 8;
+export const DEFAULT_ELEC_ESCALATION = 5;

@@ -1,0 +1,11 @@
+from fastapi import APIRouter
+from app.api.v1 import auth, tco, simulator, esg, matchmaker, reports, admin
+
+router = APIRouter()
+router.include_router(auth.router,        prefix="/auth",        tags=["Auth"])
+router.include_router(tco.router,         prefix="/tco",         tags=["TCO Engine"])
+router.include_router(simulator.router,   prefix="/simulator",   tags=["Simulator"])
+router.include_router(esg.router,         prefix="/esg",         tags=["ESG Reporter"])
+router.include_router(matchmaker.router,  prefix="/matchmaker",  tags=["Fleet Matchmaker"])
+router.include_router(reports.router,     prefix="/reports",     tags=["Reports"])
+router.include_router(admin.router,       prefix="/admin",       tags=["Admin"])
