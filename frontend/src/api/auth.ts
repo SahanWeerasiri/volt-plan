@@ -1,13 +1,51 @@
 import { apiRequest } from "./client";
-import type { AuthResponse, LoginPayload, RegisterPayload } from "../types/auth";
+import type { User } from "../types/auth";
 
-export const login = (payload: LoginPayload): Promise<AuthResponse> =>
-	apiRequest<AuthResponse>("/auth/login", { method: "POST", body: payload });
+export interface SyncUserPayload {
+	token: string;
+	company_name?: string;
+	sector?: string;
+	contact_name?: string;
+	phone?: string;
+}
 
-export const register = (payload: RegisterPayload): Promise<AuthResponse> =>
-	apiRequest<AuthResponse>("/auth/register", { method: "POST", body: payload });
+export interface AuthResponse {
+	access_token: string;
+	user: User;
+	message: string;
+}
 
-export const verifyEmail = (email?: string): Promise<{ verified: boolean }> =>
-	apiRequest<{ verified: boolean }>(`/auth/verify-email${email ? `?email=${encodeURIComponent(email)}` : ""}`);
+export interface VerifyTokenResponse {
+	valid: boolean;
+	user_id?: string;
+	email?: string;
+	role?: string;
+	aud?: string;
+	exp?: number;
+	message?: string;
+}
 
-export const logout = async (): Promise<void> => Promise.resolve();
+export interface LogoutResponse {
+	message: string;
+}
+
+/**
+ * Sync user with backend after Asgardio OAuth callback
+ */
+export const syncUser = (payload: SyncUserPayload): Promise<AuthResponse> =>
+	apiRequest<AuthResponse>("/auth/sync-user", { method: "POST", body: payload });
+
+/**
+ * Verify Asgardio token validity
+ */
+export const verifyToken = (token: string): Promise<VerifyTokenResponse> =>
+	apiRequest<VerifyTokenResponse>("/auth/verify-token", {
+		method: "POST",
+		body: { token },
+	});
+
+/**
+ * Logout from backend (frontend should also clear session)
+ */
+export const logout = (): Promise<LogoutResponse> =>
+	apiRequest<LogoutResponse>("/auth/logout", { method: "POST" });

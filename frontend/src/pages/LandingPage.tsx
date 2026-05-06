@@ -1,37 +1,21 @@
 import { useEffect } from "react";
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { Link, useNavigate } from "react-router-dom";
-import { loginSchema } from "../utils/validators";
+import { useNavigate } from "react-router-dom";
 import { useAuthStore } from "../store/authStore";
+import { useAsgardioAuth } from "../context/AsgardioAuthContext";
 import { Button } from "../components/ui/Button";
 import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/Card";
-import { Input } from "../components/ui/Input";
-import { Label } from "../components/ui/label";
 import { Alert, AlertDescription } from "../components/ui/alert";
-
-type LoginFormValues = {
-	email: string;
-	password: string;
-};
 
 export const LandingPage = () => {
 	const navigate = useNavigate();
-	const { login, user, loading, error } = useAuthStore();
-	const form = useForm<LoginFormValues>({
-		resolver: zodResolver(loginSchema),
-		defaultValues: { email: "client@acme.lk", password: "password123" },
-	});
+	const { user, loading, error } = useAuthStore();
+	const { login } = useAsgardioAuth();
 
 	useEffect(() => {
 		if (user) {
 			navigate("/dashboard");
 		}
 	}, [user, navigate]);
-
-	const onSubmit = form.handleSubmit(async (values) => {
-		await login(values);
-	});
 
 	return (
 		<div className="min-h-screen bg-muted/30 px-6 py-12">
@@ -64,7 +48,7 @@ export const LandingPage = () => {
 
 				<Card className="shadow-card">
 					<CardHeader>
-						<CardTitle>Sign in</CardTitle>
+						<CardTitle>Welcome to Volt-Plan</CardTitle>
 					</CardHeader>
 					<CardContent className="space-y-4">
 						{error ? (
@@ -72,25 +56,38 @@ export const LandingPage = () => {
 								<AlertDescription>{error}</AlertDescription>
 							</Alert>
 						) : null}
-						<form className="space-y-4" onSubmit={onSubmit}>
-							<div className="space-y-2">
-								<Label htmlFor="email">Email</Label>
-								<Input id="email" type="email" {...form.register("email")} />
-							</div>
-							<div className="space-y-2">
-								<Label htmlFor="password">Password</Label>
-								<Input id="password" type="password" {...form.register("password")} />
-							</div>
-							<Button className="w-full" type="submit" disabled={loading}>
-								{loading ? "Signing in..." : "Sign in"}
+
+						<div className="space-y-3">
+							<Button 
+								className="w-full" 
+								onClick={login}
+								disabled={loading}
+							>
+								{loading ? "Signing in..." : "Sign In with Asgardio"}
 							</Button>
-						</form>
-						<div className="text-sm text-muted-foreground">
-							Need access?{" "}
-							<Link className="font-medium text-primary" to="/register">
-								Request an account
-							</Link>
+
+							<div className="relative">
+								<div className="absolute inset-0 flex items-center">
+									<div className="w-full border-t border-muted"></div>
+								</div>
+								<div className="relative flex justify-center text-xs uppercase">
+									<span className="bg-card px-2 text-muted-foreground">Or</span>
+								</div>
+							</div>
+
+							<Button 
+								className="w-full" 
+								variant="outline"
+								onClick={login}
+								disabled={loading}
+							>
+								Create Account
+							</Button>
 						</div>
+
+						<p className="text-xs text-center text-muted-foreground">
+							By signing in, you agree to our Terms of Service and Privacy Policy
+						</p>
 					</CardContent>
 				</Card>
 			</div>

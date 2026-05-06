@@ -6,31 +6,55 @@ from jose import JWTError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
 
-from app.core.security import decode_token
+from app.core.security import decode_token, verify_asgardio_token
 from app.db.session import get_db
 from app.models.user import User
 
-oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/v1/auth/login")
+oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/v1/auth/sync-user")
 
 
 async def get_current_user(
 	token: str = Depends(oauth2_scheme),
 	db: AsyncSession = Depends(get_db),
 ) -> User:
+	"""
+	Extract current user from Asgardio token.
+	Token is verified and user is looked up from database.
+	"""
 	try:
-		payload = decode_token(token)
-	except JWTError as exc:
-		raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token") from exc
+		# Verify Asgardio token
+		claims = await verify_asgardio_token(token)
+	except Exception as exc:
+		raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid or expired token") from exc
 
-	user_id = payload.get("sub")
-	if not user_id:
-		raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token")
+	# Extract Asgardio user ID (typically the 'sub' claim)
+	asgardio_user_id = claims.get("sub")
+	if not asgardio_user_id:
+		raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token: missing user ID")
 
-	result = await db.execute(select(User).where(User.id == user_id))
+	# Look up user in database by Asgardio user ID
+	result = await db.execute(select(User).where(User.asgardio_user_id == asgardio_user_id))
 	user = result.scalar_one_or_none()
 	if not user:
-		raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="User not found")
+		raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="User not found in database")
 	return user
+
+
+async def get_optional_user(
+	token: str | None = Depends(oauth2_scheme),
+	db: AsyncSession = Depends(get_db),
+) -> User | None:
+	"""
+	Optionally get current user if token is provided.
+	Returns None if token is invalid or missing.
+	"""
+	if not token:
+		return None
+	
+	try:
+		return await get_current_user(token, db)
+	except HTTPException:
+		return None
 
 
 async def require_admin(current_user: User = Depends(get_current_user)) -> User:

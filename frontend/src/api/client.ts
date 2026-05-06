@@ -1,9 +1,8 @@
+import { getToken } from "./tokenAccessor";
+
 const defaultBaseUrl = "http://localhost:8000/api/v1";
 
-const getBaseUrl = () =>
-	(import.meta.env.VITE_API_BASE_URL as string) || defaultBaseUrl;
-
-const getAccessToken = () => localStorage.getItem("accessToken");
+const getBaseUrl = () => (import.meta.env.VITE_API_BASE_URL as string) || defaultBaseUrl;
 
 type RequestOptions = Omit<RequestInit, "body"> & { body?: unknown };
 
@@ -12,7 +11,9 @@ export const apiRequest = async <T>(path: string, options: RequestOptions = {}):
 		"Content-Type": "application/json",
 		...(options.headers as Record<string, string> | undefined),
 	};
-	const token = getAccessToken();
+
+	// Include Asgardio token in all authenticated requests
+	const token = getToken();
 	if (token) {
 		headers.Authorization = `Bearer ${token}`;
 	}
@@ -24,6 +25,13 @@ export const apiRequest = async <T>(path: string, options: RequestOptions = {}):
 	});
 
 	if (!response.ok) {
+		// Handle 401 - token might be expired
+		if (response.status === 401) {
+			// Clear token and redirect to login
+			sessionStorage.removeItem("asgardeo_token");
+			window.location.href = "/";
+		}
+
 		const message = await response.text();
 		throw new Error(message || "Request failed");
 	}

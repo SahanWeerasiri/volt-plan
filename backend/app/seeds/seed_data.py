@@ -4,7 +4,6 @@ from datetime import date
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.security import hash_password
 from app.models.audit_log import AuditLog
 from app.models.byd_vehicle import BydVehicle
 from app.models.charger_spec import ChargerSpec
@@ -16,48 +15,26 @@ from app.models.user import User
 
 
 async def seed_users(db: AsyncSession) -> dict[str, User]:
-    result = await db.execute(select(User))
-    if result.scalar_one_or_none():
-        return {}
+    result = await db.execute(select(User).where(User.email == "admin@portal.com"))
+    admin = result.scalar_one_or_none()
+    if admin:
+        return {"admin": admin}
 
     admin = User(
         id=uuid.uuid4(),
-        email="admin@jkh.com",
-        password_hash=hash_password("password123"),
-        company_name="JKH Volt-Plan",
-        sector="logistics",
+        asgardio_user_id="seed-admin-portal",
+        email="admin@portal.com",
+        company_name="Portal Admin",
+        sector="operations",
         contact_name="Admin",
         phone="94 11 555 0100",
         role="admin",
         is_verified=True,
     )
-    sales = User(
-        id=uuid.uuid4(),
-        email="sales@jkh.com",
-        password_hash=hash_password("password123"),
-        company_name="JKH Sales",
-        sector="fmcg",
-        contact_name="Sales Rep",
-        phone="94 11 555 0101",
-        role="sales_rep",
-        is_verified=True,
-    )
-    client = User(
-        id=uuid.uuid4(),
-        email="client@acme.lk",
-        password_hash=hash_password("password123"),
-        company_name="Acme Logistics",
-        sector="logistics",
-        contact_name="Nimali Perera",
-        phone="94 77 123 4567",
-        role="corporate_client",
-        is_verified=True,
-        assigned_rep_id=sales.id,
-    )
 
-    db.add_all([admin, sales, client])
+    db.add(admin)
     await db.flush()
-    return {"admin": admin, "sales": sales, "client": client}
+    return {"admin": admin}
 
 
 async def seed_reference_data(db: AsyncSession, admin: User | None) -> None:

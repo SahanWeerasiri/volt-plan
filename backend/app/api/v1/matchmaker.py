@@ -6,8 +6,10 @@ from app.core.dependencies import get_current_user
 from app.db.session import get_db
 from app.models.byd_vehicle import BydVehicle
 from app.models.lead import Lead
+from app.models.user import User
 from app.schemas.matchmaker import LeadCreate, MatchmakerRequest, MatchmakerResult, Recommendation
 from app.services.matchmaker_service import build_priority_weights, generate_why_text, rank_vehicles
+from app.services.email_service import send_lead_notification
 
 router = APIRouter()
 
@@ -53,4 +55,21 @@ async def create_lead(
 	db.add(lead)
 	await db.commit()
 	await db.refresh(lead)
+	
+	# Route to assigned sales rep if present
+	if lead.assigned_rep_id:
+		try:
+			rep_result = await db.execute(select(User).where(User.id == lead.assigned_rep_id))
+			rep = rep_result.scalar_one_or_none()
+			if rep:
+				# Send notification email to the assigned rep
+				vehicle_result = await db.execute(select(BydVehicle).where(BydVehicle.id == payload.vehicle_id))
+				vehicle = vehicle_result.scalar_one_or_none()
+				await send_lead_notification(rep, current_user, vehicle, lead)
+		except Exception as e:
+			# Log but don't fail the lead creation if email fails
+			import logging
+			logger = logging.getLogger(__name__)
+			logger.error(f"Failed to send lead notification: {e}")
+	
 	return {"id": str(lead.id), "status": lead.status}

@@ -3,34 +3,15 @@ export type Role = "corporate_client" | "sales_rep" | "admin";
 export type User = {
 	id: string;
 	email: string;
-	companyName: string;
-	sector: string;
-	contactName: string;
-	phone: string;
+	company_name: string;
+	sector?: string;
+	contact_name?: string;
+	phone?: string;
 	role: Role;
-	isVerified: boolean;
-	assignedRepId: string | null;
-};
-
-export type LoginPayload = {
-	email: string;
-	password: string;
-};
-
-export type RegisterPayload = {
-	email: string;
-	password: string;
-	companyName: string;
-	sector: string;
-	contactName: string;
-	phone: string;
-};
-
-export type AuthResponse = {
-	accessToken: string;
-	refreshToken: string;
-	expiresAt: string;
-	user: User;
+	is_verified: boolean;
+	assigned_rep_id?: string | null;
+	created_at?: string;
+	updated_at?: string;
 };
 
 export type AuthState = {

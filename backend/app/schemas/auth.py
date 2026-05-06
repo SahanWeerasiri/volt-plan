@@ -1,12 +1,13 @@
 from datetime import datetime
+from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, EmailStr
+from pydantic import BaseModel, ConfigDict, EmailStr, field_serializer
 
 
 class UserOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
-    id: str
+    id: UUID
     email: EmailStr
     company_name: str
     sector: str | None = None
@@ -14,29 +15,44 @@ class UserOut(BaseModel):
     phone: str | None = None
     role: str
     is_verified: bool
-    assigned_rep_id: str | None = None
+    assigned_rep_id: UUID | None = None
+    created_at: datetime | None = None
+    updated_at: datetime | None = None
+
+    @field_serializer("id", "assigned_rep_id")
+    def serialize_uuid(self, value: UUID | None, _info) -> str | None:
+        return str(value) if value else None
 
 
-class RegisterRequest(BaseModel):
-    email: EmailStr
-    password: str
-    company_name: str
+class SyncUserRequest(BaseModel):
+    """
+    Sync user from Asgardio after OAuth callback.
+    The token will be verified and user claims extracted server-side.
+    """
+    token: str  # Asgardio access/id token
+    company_name: str | None = None
     sector: str | None = None
     contact_name: str | None = None
     phone: str | None = None
 
 
-class LoginRequest(BaseModel):
-    email: EmailStr
-    password: str
-
-
 class AuthResponse(BaseModel):
-    access_token: str
-    refresh_token: str
-    expires_at: datetime
+    """Response after successful authentication"""
+    access_token: str  # Asgardio token (passed through or our JWT)
     user: UserOut
+    message: str = "Authentication successful"
 
 
-class VerifyEmailResponse(BaseModel):
-    verified: bool
+class VerifyTokenResponse(BaseModel):
+    """Response for token verification"""
+    valid: bool
+    user_id: str | None = None
+    email: str | None = None
+    role: str | None = None
+    aud: str | None = None  # Asgardio client ID
+    exp: int | None = None  # Token expiration
+
+
+class LogoutResponse(BaseModel):
+    """Response for logout"""
+    message: str = "Logged out successfully"

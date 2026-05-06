@@ -24,3 +24,10 @@ class EsgReportCreate(BaseModel):
 	input_snapshot: dict
 	output_snapshot: dict
 	data_versions: dict | None = None
+
+
+class EsgSessionCreate(BaseModel):
+	session_name: str
+	input_snapshot: dict
+	output_snapshot: dict | None = None
+	data_versions: dict | None = None

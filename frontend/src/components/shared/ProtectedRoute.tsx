@@ -7,9 +7,12 @@ type ProtectedRouteProps = {
 };
 
 export const ProtectedRoute = ({ requiredRole }: ProtectedRouteProps) => {
-	const { user } = useAuthStore();
+	const { user, accessToken } = useAuthStore();
 
-	if (!user) {
+	// Check for valid Asgardio token in sessionStorage
+	const token = sessionStorage.getItem("asgardio_token") || accessToken;
+
+	if (!user || !token) {
 		return <Navigate to="/" replace />;
 	}
 

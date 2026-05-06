@@ -10,8 +10,9 @@ from app.models.byd_vehicle import BydVehicle
 from app.models.emission_factor import EmissionFactor
 from app.models.generated_report import GeneratedReport
 from app.models.reference_data_config import ReferenceDataConfig
-from app.schemas.common import ReportOut
-from app.schemas.esg import EsgCalculateRequest, EsgReportCreate, EsgResult
+from app.models.saved_session import SavedSession
+from app.schemas.common import ReportOut, SavedSessionOut
+from app.schemas.esg import EsgCalculateRequest, EsgReportCreate, EsgResult, EsgSessionCreate
 from app.services.esg_service import (
 	calc_carbon_credit_value,
 	calc_co2_savings,
@@ -148,5 +149,39 @@ async def list_reports(
 ):
 	result = await db.execute(
 		select(GeneratedReport).where(GeneratedReport.user_id == current_user.id)
+	)
+	return result.scalars().all()
+
+
+@router.post("/sessions", response_model=SavedSessionOut)
+async def save_session(
+	payload: EsgSessionCreate,
+	db: AsyncSession = Depends(get_db),
+	current_user=Depends(get_current_user),
+):
+	session = SavedSession(
+		user_id=current_user.id,
+		session_name=payload.session_name,
+		module="esg",
+		input_snapshot=payload.input_snapshot,
+		output_snapshot=payload.output_snapshot,
+		data_versions=payload.data_versions,
+	)
+	db.add(session)
+	await db.commit()
+	await db.refresh(session)
+	return session
+
+
+@router.get("/sessions", response_model=list[SavedSessionOut])
+async def list_sessions(
+	db: AsyncSession = Depends(get_db),
+	current_user=Depends(get_current_user),
+):
+	result = await db.execute(
+		select(SavedSession).where(
+			SavedSession.user_id == current_user.id,
+			SavedSession.module == "esg",
+		)
 	)
 	return result.scalars().all()

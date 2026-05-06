@@ -1,0 +1,45 @@
+services:
+  backend:
+    build: .
+    container_name: volt-plan-backend
+    ports:
+      - '8000:8000'
+    volumes:
+      - .:/app
+    env_file:
+      - ./.env
+    environment:
+      DATABASE_URL: postgresql+asyncpg://voltplan:voltplan@db:5432/voltplan
+      REDIS_URL: redis://redis:6379/0
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+
+  db:
+    image: postgres:16
+    container_name: volt-plan-db
+    environment:
+      POSTGRES_USER: voltplan
+      POSTGRES_PASSWORD: voltplan
+      POSTGRES_DB: voltplan
+    ports:
+      - '5432:5432'
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U voltplan -d voltplan']
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: volt-plan-redis
+    ports:
+      - '6379:6379'
+
+volumes:
+  pgdata:

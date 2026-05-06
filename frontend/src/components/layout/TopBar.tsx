@@ -8,9 +8,15 @@ import {
 	DropdownMenuItem,
 	DropdownMenuTrigger,
 } from "../ui/dropdown-menu";
+import { useAsgardioAuth } from "../../context/AsgardioAuthContext";
 
 export const TopBar = () => {
-	const { user, logout } = useAuthStore();
+	const { user } = useAuthStore();
+	const { logout } = useAsgardioAuth();
+
+	const handleLogout = async () => {
+		logout();
+	};
 
 	return (
 		<header className="flex items-center justify-between border-b bg-card px-6 py-4">
@@ -32,14 +38,14 @@ export const TopBar = () => {
 					<DropdownMenuTrigger asChild>
 						<Button variant="outline" className="gap-2">
 							<UserCircle className="h-4 w-4" />
-							<span>{user?.contactName ?? "User"}</span>
+							<span>{user?.contact_name ?? "User"}</span>
 							<Badge variant="secondary" className="capitalize">
 								{user?.role.replace("_", " ")}
 							</Badge>
 						</Button>
 					</DropdownMenuTrigger>
 					<DropdownMenuContent align="end" className="w-48">
-						<DropdownMenuItem onClick={logout} className="gap-2">
+						<DropdownMenuItem onClick={handleLogout} className="gap-2">
 							<LogOut className="h-4 w-4" />
 							Sign out
 						</DropdownMenuItem>

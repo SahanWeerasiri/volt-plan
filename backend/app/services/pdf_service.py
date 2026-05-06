@@ -1,11 +1,7 @@
-# PDF report generation using WeasyPrint + Jinja2
-# Functions:
-#   render_esg_report(report_data: ESGReportData) -> bytes
-# Template: app/templates/esg_report.html
 from pathlib import Path
 
+from fastapi import HTTPException, status
 from jinja2 import Environment, FileSystemLoader, select_autoescape
-from weasyprint import HTML
 
 
 def render_esg_report(report_data: dict) -> bytes:
@@ -16,4 +12,12 @@ def render_esg_report(report_data: dict) -> bytes:
     )
     template = env.get_template("esg_report.html")
     html_content = template.render(**report_data)
+    try:
+        from weasyprint import HTML
+    except (ImportError, OSError) as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="PDF generation is unavailable in this environment",
+        ) from exc
+
     return HTML(string=html_content, base_url=str(template_dir)).write_pdf()

@@ -3,7 +3,9 @@ uvicorn
 gunicorn
 pydantic
 pydantic-settings
+email-validator
 sqlalchemy
+greenlet
 alembic
 asyncpg
 redis

@@ -121,8 +121,99 @@ async def simulate_route(payload: SimulatorRequest, db: AsyncSession = Depends(g
 
 
 @router.post("/depot-planner", response_model=SimulatorResult)
-async def depot_planner(payload: SimulatorRequest):
-	raise HTTPException(status_code=status.HTTP_501_NOT_IMPLEMENTED, detail="Use /simulator/route")
+async def depot_planner(payload: SimulatorRequest, db: AsyncSession = Depends(get_db)):
+	"""
+	Multi-vehicle depot planning: simulates optimal charger count and cost for a depot.
+	Similar to /route but optimized for multiple vehicles and bulk charging scenarios.
+	"""
+	route = payload.route
+	depot = payload.depot
+
+	vehicle = await db.scalar(select(BydVehicle).where(BydVehicle.id == route.vehicle_id))
+	if not vehicle:
+		raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Vehicle not found")
+
+	charger = await db.scalar(select(ChargerSpec).where(ChargerSpec.id == depot.preferred_charger_id))
+	if not charger:
+		raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Charger not found")
+
+	tariff = await db.scalar(select(TariffTable).where(TariffTable.is_current.is_(True)))
+	if not tariff:
+		raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Tariff not found")
+
+	departure_hour = int(route.departure_time.split(":")[0])
+	elevation_gain = route.elevation_gain_m or 0
+	elevation_loss = route.elevation_loss_m or 0
+
+	adjusted_energy = calc_adjusted_energy(
+		route_distance_km=route.route_distance_km,
+		base_consumption_kwh_km=float(vehicle.base_consumption_kwh_km or 0),
+		payload_kg=route.payload_kg,
+		payload_capacity_kg=float(vehicle.payload_kg or 0),
+		elevation_gain_m=elevation_gain,
+		elevation_loss_m=elevation_loss,
+		departure_hour=departure_hour,
+		passenger_count=route.passenger_count,
+	)
+	total_trip_energy = adjusted_energy * route.trip_frequency_per_day
+	start_soc_pct = depot.target_soc_pct
+	end_soc = calc_end_soc(start_soc_pct, total_trip_energy, float(vehicle.battery_capacity_kwh or 0))
+	verdict, explanation = get_feasibility_verdict(
+		end_soc,
+		0.15,
+		float(vehicle.base_consumption_kwh_km or 0),
+		float(vehicle.battery_capacity_kwh or 0),
+	)
+
+	energy_needed_per_vehicle = (
+		(depot.target_soc_pct - depot.actual_return_soc_pct) / 100.0
+		* float(vehicle.battery_capacity_kwh or 0)
+	)
+	charge_time_hours = energy_needed_per_vehicle / float(charger.power_kw or 1)
+	chargers_needed = calc_min_chargers(
+		fleet_size=depot.fleet_size,
+		charge_time_hours=charge_time_hours,
+		available_hours=depot.charging_hours_available,
+	)
+	capex = calc_depot_capex(
+		float(charger.unit_cost_lkr or 0),
+		float(charger.civil_works_cost_lkr or 0),
+		float(charger.panel_upgrade_cost_lkr or 0),
+		chargers_needed,
+	)
+	total_kw = chargers_needed * float(charger.power_kw or 0)
+	upgrade_kva = calc_demand_upgrade_kva(total_kw, depot.existing_kva)
+	monthly_energy = depot.fleet_size * energy_needed_per_vehicle * depot.working_days_month
+	effective_rate = float(tariff.base_rate_per_kwh) + float(tariff.fuel_adj_surcharge or 0)
+	monthly_cost = (
+		monthly_energy * effective_rate
+		+ (total_kw / 0.85) * float(tariff.demand_charge_kva or 0)
+		+ float(tariff.fixed_charge_month or 0)
+	)
+	savings = (depot.diesel_equivalent_cost_lkr or 0) - monthly_cost
+	payback = int(capex / savings) if savings > 0 else 0
+
+	energy_breakdown = [
+		EnergyBreakdown(label="Base consumption", value=route.route_distance_km * float(vehicle.base_consumption_kwh_km or 0)),
+		EnergyBreakdown(label="Adjusted trip", value=adjusted_energy),
+		EnergyBreakdown(label="Total daily energy", value=total_trip_energy),
+	]
+
+	return SimulatorResult(
+		verdict=verdict,
+		explanation=explanation,
+		start_soc_pct=start_soc_pct,
+		end_soc_pct=max(end_soc * 100, 0),
+		buffer_pct=15,
+		energy_breakdown=energy_breakdown,
+		depot_plan=DepotPlan(
+			chargers_needed=chargers_needed,
+			capex_lkr=capex,
+			upgrade_kva=upgrade_kva,
+			monthly_cost_lkr=monthly_cost,
+			payback_months=payback,
+		),
+	)
 
 
 @router.post("/sessions", response_model=SavedSessionOut)

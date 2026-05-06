@@ -8,6 +8,12 @@ class Settings(BaseSettings):
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 15
     REFRESH_TOKEN_EXPIRE_DAYS: int = 7
     BCRYPT_COST: int = 12
+    
+    # Asgardeo OAuth / token validation configuration
+    ASGARDIO_CLIENT_ID: str
+    ASGARDIO_BASE_URL: str  # e.g., https://asgardio.example.com
+    ASGARDIO_JWKS_URL: str = ""  # Will be constructed from ASGARDIO_BASE_URL if empty
+    
     AWS_ACCESS_KEY_ID: str = ""
     AWS_SECRET_ACCESS_KEY: str = ""
     AWS_REGION: str = "ap-south-1"
@@ -22,12 +28,14 @@ class Settings(BaseSettings):
     EXCHANGE_RATE_API_KEY: str = ""
     SENDGRID_API_KEY: str = ""
     FROM_EMAIL: str = ""
-    GOOGLE_OAUTH_CLIENT_ID: str = ""
-    GOOGLE_OAUTH_CLIENT_SECRET: str = ""
-    GOOGLE_OAUTH_REFRESH_TOKEN: str = ""
-    GOOGLE_DRIVE_FOLDER_ID: str = ""
     ENVIRONMENT: str = "development"
     CORS_ORIGINS: List[str] = []
+
+    def __init__(self, **data):
+        super().__init__(**data)
+        # Auto-construct the JWKS URL if not provided
+        if not self.ASGARDIO_JWKS_URL and self.ASGARDIO_BASE_URL:
+            self.ASGARDIO_JWKS_URL = f"{self.ASGARDIO_BASE_URL}/oauth2/jwks"
 
     class Config:
         env_file = ".env"
