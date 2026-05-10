@@ -1,3 +1,5 @@
+from uuid import UUID
+
 from pydantic import BaseModel
 
 
@@ -11,7 +13,7 @@ class RouteInput(BaseModel):
 	passenger_count: int = 0
 	departure_time: str
 	trip_frequency_per_day: int = 1
-	vehicle_id: str
+	vehicle_id: UUID
 	elevation_gain_m: float | None = None
 	elevation_loss_m: float | None = None
 
@@ -23,7 +25,7 @@ class DepotPlannerInput(BaseModel):
 	return_window_end: str
 	charging_hours_available: float
 	target_soc_pct: float = 90
-	preferred_charger_id: str
+	preferred_charger_id: UUID
 	existing_kva: float = 0
 	actual_return_soc_pct: float = 20
 	working_days_month: int = 26
@@ -60,6 +62,13 @@ class SimulatorResult(BaseModel):
 
 class SimulatorSessionCreate(BaseModel):
 	session_name: str | None = None
+	input_snapshot: dict
+	output_snapshot: dict
+	data_versions: dict | None = None
+
+
+class SimulatorReportCreate(BaseModel):
+	session_id: UUID | None = None
 	input_snapshot: dict
 	output_snapshot: dict
 	data_versions: dict | None = None

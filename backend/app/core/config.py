@@ -1,5 +1,11 @@
-from pydantic_settings import BaseSettings
+from pathlib import Path
 from typing import List
+
+from pydantic import AliasChoices, Field
+from pydantic_settings import BaseSettings
+from dotenv import load_dotenv
+
+load_dotenv(Path(__file__).resolve().parents[2] / ".env")
 
 class Settings(BaseSettings):
     DATABASE_URL: str
@@ -14,14 +20,10 @@ class Settings(BaseSettings):
     ASGARDIO_BASE_URL: str  # e.g., https://asgardio.example.com
     ASGARDIO_JWKS_URL: str = ""  # Will be constructed from ASGARDIO_BASE_URL if empty
     
-    AWS_ACCESS_KEY_ID: str = ""
-    AWS_SECRET_ACCESS_KEY: str = ""
-    AWS_REGION: str = "ap-south-1"
-    S3_BUCKET_NAME: str = ""
-    GOOGLE_OAUTH_CLIENT_ID: str = ""
-    GOOGLE_OAUTH_CLIENT_SECRET: str = ""
-    GOOGLE_OAUTH_REFRESH_TOKEN: str = ""
-    GOOGLE_OAUTH_REDIRECT_URI: str = ""
+    GOOGLE_API_TOKEN: str = Field(
+        default="",
+        validation_alias=AliasChoices("GOOGLE_API_TOKEN", "GOOGLE_DRIVE_TOKEN"),
+    )
     GOOGLE_DRIVE_FOLDER_ID: str = ""
     ELEVATION_API_URL: str = ""
     EXCHANGE_RATE_API_URL: str = ""
@@ -29,6 +31,7 @@ class Settings(BaseSettings):
     SENDGRID_API_KEY: str = ""
     FROM_EMAIL: str = ""
     ENVIRONMENT: str = "development"
+    FRONTEND_APP_URL: str = "http://localhost:5173"
     CORS_ORIGINS: List[str] = []
 
     def __init__(self, **data):

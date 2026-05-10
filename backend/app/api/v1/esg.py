@@ -23,7 +23,7 @@ from app.services.esg_service import (
 )
 from app.services.audit_service import log as log_audit
 from app.services.pdf_service import render_esg_report
-from app.services.s3_service import upload_pdf
+from app.services.google_drive_service import has_google_drive_credentials, upload_pdf
 
 router = APIRouter()
 
@@ -83,6 +83,12 @@ async def create_report(
 	db: AsyncSession = Depends(get_db),
 	current_user=Depends(get_current_user),
 ):
+	if not has_google_drive_credentials():
+		raise HTTPException(
+			status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+			detail="Google Drive is not configured. Set GOOGLE_API_TOKEN in backend/.env using the setup JSON.",
+		)
+
 	report_data = {
 		**payload.input_snapshot,
 		**payload.output_snapshot,
@@ -118,12 +124,18 @@ async def create_report(
 		}
 	pdf_bytes = render_esg_report(report_data)
 	file_name = f"esg-report-{current_user.id}-{uuid.uuid4()}.pdf"
-	file_id = upload_pdf(file_name, pdf_bytes)
+	try:
+		file_id = upload_pdf(file_name, pdf_bytes)
+	except RuntimeError as exc:
+		raise HTTPException(
+			status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+			detail=str(exc),
+		) from exc
 	report = GeneratedReport(
 		user_id=current_user.id,
 		session_id=payload.session_id,
 		report_type="esg",
-		s3_key=file_id,
+		file_id=file_id,
 		input_snapshot=payload.input_snapshot,
 		data_versions=payload.data_versions or {},
 	)

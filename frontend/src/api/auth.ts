@@ -29,6 +29,10 @@ export interface LogoutResponse {
 	message: string;
 }
 
+export interface GoogleDriveStatusResponse {
+	connected: boolean;
+}
+
 /**
  * Sync user with backend after Asgardio OAuth callback
  */
@@ -49,3 +53,6 @@ export const verifyToken = (token: string): Promise<VerifyTokenResponse> =>
  */
 export const logout = (): Promise<LogoutResponse> =>
 	apiRequest<LogoutResponse>("/auth/logout", { method: "POST" });
+
+export const getGoogleDriveStatus = (): Promise<GoogleDriveStatusResponse> =>
+	apiRequest<GoogleDriveStatusResponse>("/auth/google-drive/status");

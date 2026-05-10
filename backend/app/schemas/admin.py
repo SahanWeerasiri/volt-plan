@@ -1,4 +1,5 @@
 from datetime import date, datetime
+from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict
 
@@ -6,7 +7,7 @@ from pydantic import BaseModel, ConfigDict
 class BydVehicleOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
-    id: str
+    id: UUID
     model_name: str
     vehicle_type: str | None = None
     real_world_range_km: float | None = None
@@ -54,7 +55,7 @@ class BydVehicleUpdate(BaseModel):
 class TariffTableOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
-    id: str
+    id: UUID
     tariff_category: str
     base_rate_per_kwh: float
     demand_charge_kva: float | None = None
@@ -90,7 +91,7 @@ class TariffTableUpdate(BaseModel):
 class EmissionFactorOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
-    id: str
+    id: UUID
     factor_type: str
     value: float
     unit: str | None = None
@@ -122,7 +123,7 @@ class EmissionFactorUpdate(BaseModel):
 class FinancingPartnerOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
-    id: str
+    id: UUID
     partner_name: str
     annual_rate_pct: float
     min_tenure_months: int | None = None
@@ -155,7 +156,7 @@ class FinancingPartnerUpdate(BaseModel):
 class ChargerSpecOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
-    id: str
+    id: UUID
     charger_type: str | None = None
     power_kw: float | None = None
     unit_cost_lkr: float | None = None
@@ -185,13 +186,13 @@ class ChargerSpecUpdate(BaseModel):
 class ReferenceDataConfigOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
-    id: str
+    id: UUID
     diesel_price_lkr: float
     usd_lkr_rate: float
     vcm_price_usd_tonne: float
     solar_discount_factor: float | None = None
     updated_at: datetime | None = None
-    updated_by: str | None = None
+    updated_by: UUID | None = None
 
 
 class ReferenceDataConfigUpdate(BaseModel):
@@ -204,10 +205,10 @@ class ReferenceDataConfigUpdate(BaseModel):
 class LeadOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
-    id: str
-    user_id: str | None = None
-    vehicle_id: str | None = None
-    assigned_rep_id: str | None = None
+    id: UUID
+    user_id: UUID | None = None
+    vehicle_id: UUID | None = None
+    assigned_rep_id: UUID | None = None
     source_module: str | None = None
     status: str | None = None
     notes: str | None = None
@@ -217,9 +218,9 @@ class LeadOut(BaseModel):
 class AuditLogOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
-    id: str
-    user_id: str | None = None
+    id: UUID
+    user_id: UUID | None = None
     action: str | None = None
     entity_type: str | None = None
-    entity_id: str | None = None
+    entity_id: UUID | None = None
     created_at: datetime | None = None

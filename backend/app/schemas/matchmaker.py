@@ -1,3 +1,5 @@
+from uuid import UUID
+
 from pydantic import BaseModel
 
 
@@ -14,7 +16,7 @@ class MatchmakerRequest(BaseModel):
 
 
 class Recommendation(BaseModel):
-	id: str
+	id: UUID
 	model_name: str
 	match_score: int
 	range_km: float
@@ -28,6 +30,6 @@ class MatchmakerResult(BaseModel):
 
 
 class LeadCreate(BaseModel):
-	vehicle_id: str | None = None
+	vehicle_id: UUID | None = None
 	source_module: str | None = "matchmaker"
 	notes: str | None = None

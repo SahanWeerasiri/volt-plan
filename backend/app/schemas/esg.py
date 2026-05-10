@@ -1,3 +1,5 @@
+from uuid import UUID
+
 from pydantic import BaseModel
 
 
@@ -6,7 +8,7 @@ class EsgCalculateRequest(BaseModel):
 	daily_distance_km: float
 	working_days_year: int = 312
 	fuel_consumption_l100km: float
-	vehicle_id: str
+	vehicle_id: UUID
 	solar_contribution_pct: float = 0
 
 
@@ -20,7 +22,7 @@ class EsgResult(BaseModel):
 
 
 class EsgReportCreate(BaseModel):
-	session_id: str | None = None
+	session_id: UUID | None = None
 	input_snapshot: dict
 	output_snapshot: dict
 	data_versions: dict | None = None

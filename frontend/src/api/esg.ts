@@ -2,20 +2,52 @@ import { apiRequest } from "./client";
 import type { EsgResult } from "../types/esg";
 
 export interface EsgRequest {
+	fleet_size: number;
+	daily_distance_km: number;
+	working_days_year: number;
+	fuel_consumption_l100km: number;
 	vehicle_id: string;
-	annual_distance_km: number;
-	trip_frequency_per_day: number;
-	payload_kg: number;
-	passenger_count: number;
-	diesel_baseline_l_year: number;
-	solar_discount_factor?: number;
+	solar_contribution_pct?: number;
 }
 
-export const calculateEsg = (payload: EsgRequest): Promise<EsgResult> =>
-	apiRequest("/esg/calculate", { method: "POST", body: payload });
+type EsgApiResult = {
+	diesel_annual_tco2: number;
+	ev_annual_tco2: number;
+	annual_saved_tco2: number;
+	trees_equivalent: number;
+	km_not_driven: number;
+	carbon_credit_value_lkr: number;
+};
 
-export const generateEsgReport = (payload: EsgRequest): Promise<{ report_id: string; s3_key: string }> =>
-	apiRequest("/esg/generate-report", { method: "POST", body: payload });
+export const calculateEsg = async (payload: EsgRequest): Promise<EsgResult> => {
+	const result = await apiRequest<EsgApiResult>("/esg/calculate", { method: "POST", body: payload });
+	return {
+		dieselAnnualTco2: result.diesel_annual_tco2,
+		evAnnualTco2: result.ev_annual_tco2,
+		annualSavedTco2: result.annual_saved_tco2,
+		treesEquivalent: result.trees_equivalent,
+		kmNotDriven: result.km_not_driven,
+		carbonCreditValueLkr: result.carbon_credit_value_lkr,
+		reportUrl: "",
+	};
+};
+
+export type EsgReportRequest = {
+	session_id?: string | null;
+	input_snapshot: Record<string, unknown>;
+	output_snapshot: Record<string, unknown>;
+	data_versions?: Record<string, unknown> | null;
+};
+
+export type EsgReportResponse = {
+	id: string;
+	report_type: string | null;
+	s3_key: string | null;
+	generated_at?: string | null;
+};
+
+export const generateEsgReport = (payload: EsgReportRequest): Promise<EsgReportResponse> =>
+	apiRequest("/esg/reports", { method: "POST", body: payload });
 
 export const saveEsgSession = (
 	session_name: string,

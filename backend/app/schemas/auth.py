@@ -46,7 +46,7 @@ class AuthResponse(BaseModel):
 class VerifyTokenResponse(BaseModel):
     """Response for token verification"""
     valid: bool
-    user_id: str | None = None
+    user_id: UUID | None = None
     email: str | None = None
     role: str | None = None
     aud: str | None = None  # Asgardio client ID

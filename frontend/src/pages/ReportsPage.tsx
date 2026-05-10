@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { listReports } from "../api/reports";
+import { downloadReport, listReports } from "../api/reports";
 import type { ReportRecord } from "../types/common";
 import { PageHeader } from "../components/layout/PageHeader";
 import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/Card";
@@ -38,7 +38,7 @@ export const ReportsPage = () => {
 								<span className="text-xs text-muted-foreground">
 									{formatDate(report.createdAt)}
 								</span>
-								<Button variant="outline" size="sm">
+								<Button variant="outline" size="sm" onClick={() => downloadReport(report.id)}>
 									Download
 								</Button>
 							</div>

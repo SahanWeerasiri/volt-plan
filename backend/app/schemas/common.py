@@ -1,4 +1,5 @@
 from datetime import datetime
+from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict
 
@@ -6,7 +7,7 @@ from pydantic import BaseModel, ConfigDict
 class SavedSessionOut(BaseModel):
 	model_config = ConfigDict(from_attributes=True)
 
-	id: str
+	id: UUID
 	module: str | None = None
 	session_name: str | None = None
 	input_snapshot: dict
@@ -19,7 +20,7 @@ class SavedSessionOut(BaseModel):
 class ReportOut(BaseModel):
 	model_config = ConfigDict(from_attributes=True)
 
-	id: str
+	id: UUID
 	report_type: str | None = None
-	s3_key: str | None = None
+	file_id: str | None = None
 	generated_at: datetime | None = None

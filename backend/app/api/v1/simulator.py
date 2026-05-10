@@ -1,3 +1,5 @@
+import uuid
+
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -7,15 +9,20 @@ from app.db.session import get_db
 from app.models.byd_vehicle import BydVehicle
 from app.models.charger_spec import ChargerSpec
 from app.models.tariff_table import TariffTable
+from app.models.generated_report import GeneratedReport
 from app.models.saved_session import SavedSession
-from app.schemas.common import SavedSessionOut
+from app.schemas.common import ReportOut, SavedSessionOut
 from app.schemas.simulator import (
 	DepotPlan,
 	EnergyBreakdown,
+	SimulatorReportCreate,
 	SimulatorRequest,
 	SimulatorResult,
 	SimulatorSessionCreate,
 )
+from app.services.audit_service import log as log_audit
+from app.services.google_drive_service import has_google_drive_credentials, upload_pdf
+from app.services.pdf_service import render_generic_report
 from app.services.simulator_service import (
 	calc_adjusted_energy,
 	calc_demand_upgrade_kva,
@@ -248,3 +255,51 @@ async def list_sessions(
 		)
 	)
 	return result.scalars().all()
+
+
+@router.post("/reports", response_model=ReportOut)
+async def create_report(
+	payload: SimulatorReportCreate,
+	db: AsyncSession = Depends(get_db),
+	current_user=Depends(get_current_user),
+):
+	if not has_google_drive_credentials():
+		raise HTTPException(
+			status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+			detail="Google Drive is not configured. Set GOOGLE_API_TOKEN in backend/.env using the setup JSON.",
+		)
+
+	pdf_bytes = render_generic_report(
+		title="Simulator Report",
+		input_snapshot=payload.input_snapshot,
+		output_snapshot=payload.output_snapshot,
+		data_versions=payload.data_versions,
+	)
+	file_name = f"simulator-report-{current_user.id}-{uuid.uuid4()}.pdf"
+
+	try:
+		file_id = upload_pdf(file_name, pdf_bytes)
+	except RuntimeError as exc:
+		raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
+
+	report = GeneratedReport(
+		user_id=current_user.id,
+		session_id=payload.session_id,
+		report_type="simulator",
+		file_id=file_id,
+		input_snapshot=payload.input_snapshot,
+		data_versions=payload.data_versions or {},
+	)
+	db.add(report)
+	await db.flush()
+	await log_audit(
+		db,
+		str(current_user.id),
+		action="report_generated",
+		entity_type="generated_report",
+		entity_id=str(report.id),
+		metadata={"report_type": "simulator"},
+	)
+	await db.commit()
+	await db.refresh(report)
+	return report

@@ -1,3 +1,5 @@
+from uuid import UUID
+
 from pydantic import BaseModel
 
 
@@ -7,7 +9,7 @@ class DieselFleetInput(BaseModel):
 	daily_distance_km: float
 	working_days_month: int = 26
 	fuel_consumption_l100km: float
-	diesel_price_lkr: float
+	diesel_price_lkr: float | None = None
 	monthly_maintenance_lkr: float
 	insurance_annual_lkr: float
 	road_tax_annual_lkr: float
@@ -18,11 +20,11 @@ class DieselFleetInput(BaseModel):
 
 
 class EvFleetInput(BaseModel):
-	vehicle_id: str
+	vehicle_id: UUID
 	down_payment_lkr: float
 	tenure_months: int
-	financing_partner_id: str
-	charger_spec_id: str
+	financing_partner_id: UUID
+	charger_spec_id: UUID
 	diesel_escalation_pct: float = 8
 	elec_escalation_pct: float = 5
 	projection_years: int = 5
@@ -51,6 +53,13 @@ class TcoResult(BaseModel):
 
 class TcoSessionCreate(BaseModel):
 	session_name: str | None = None
+	input_snapshot: dict
+	output_snapshot: dict
+	data_versions: dict | None = None
+
+
+class TcoReportCreate(BaseModel):
+	session_id: UUID | None = None
 	input_snapshot: dict
 	output_snapshot: dict
 	data_versions: dict | None = None

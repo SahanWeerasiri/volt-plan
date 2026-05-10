@@ -3,6 +3,7 @@ uvicorn
 gunicorn
 pydantic
 pydantic-settings
+python-dotenv
 email-validator
 sqlalchemy
 greenlet

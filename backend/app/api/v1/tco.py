@@ -1,3 +1,5 @@
+import uuid
+
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -7,15 +9,21 @@ from app.db.session import get_db
 from app.models.byd_vehicle import BydVehicle
 from app.models.charger_spec import ChargerSpec
 from app.models.financing_partner import FinancingPartner
+from app.models.reference_data_config import ReferenceDataConfig
 from app.models.tariff_table import TariffTable
+from app.models.generated_report import GeneratedReport
 from app.models.saved_session import SavedSession
-from app.schemas.common import SavedSessionOut
+from app.schemas.common import ReportOut, SavedSessionOut
 from app.schemas.tco import (
 	TcoCalculateRequest,
+	TcoReportCreate,
 	TcoResult,
 	TcoSessionCreate,
 	TcoYearRow,
 )
+from app.services.audit_service import log as log_audit
+from app.services.google_drive_service import has_google_drive_credentials, upload_pdf
+from app.services.pdf_service import render_generic_report
 from app.services.tco_service import (
 	calc_break_even,
 	calc_monthly_diesel_cost,
@@ -52,13 +60,22 @@ async def calculate_tco(payload: TcoCalculateRequest, db: AsyncSession = Depends
 		raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Tariff not found")
 
 	discount_rate = ev.discount_rate_pct or 12
+	diesel_price_lkr = diesel.diesel_price_lkr
+	if diesel_price_lkr is None:
+		ref_config = await db.scalar(select(ReferenceDataConfig))
+		if not ref_config:
+			raise HTTPException(
+				status_code=status.HTTP_404_NOT_FOUND,
+				detail="Reference data config not found",
+			)
+		diesel_price_lkr = float(ref_config.diesel_price_lkr)
 
 	monthly_diesel = calc_monthly_diesel_cost(
 		fleet_size=diesel.fleet_size,
 		daily_distance_km=diesel.daily_distance_km,
 		working_days_month=diesel.working_days_month,
 		fuel_consumption_l100km=diesel.fuel_consumption_l100km,
-		diesel_price_lkr=diesel.diesel_price_lkr,
+		diesel_price_lkr=diesel_price_lkr,
 		monthly_maintenance_lkr=diesel.monthly_maintenance_lkr,
 		insurance_annual_lkr=diesel.insurance_annual_lkr,
 		road_tax_annual_lkr=diesel.road_tax_annual_lkr,
@@ -194,3 +211,51 @@ async def list_sessions(
 		)
 	)
 	return result.scalars().all()
+
+
+@router.post("/reports", response_model=ReportOut)
+async def create_report(
+	payload: TcoReportCreate,
+	db: AsyncSession = Depends(get_db),
+	current_user=Depends(get_current_user),
+):
+	if not has_google_drive_credentials():
+		raise HTTPException(
+			status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+			detail="Google Drive is not configured. Set GOOGLE_API_TOKEN in backend/.env using the setup JSON.",
+		)
+
+	pdf_bytes = render_generic_report(
+		title="TCO Engine Report",
+		input_snapshot=payload.input_snapshot,
+		output_snapshot=payload.output_snapshot,
+		data_versions=payload.data_versions,
+	)
+	file_name = f"tco-report-{current_user.id}-{uuid.uuid4()}.pdf"
+
+	try:
+		file_id = upload_pdf(file_name, pdf_bytes)
+	except RuntimeError as exc:
+		raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
+
+	report = GeneratedReport(
+		user_id=current_user.id,
+		session_id=payload.session_id,
+		report_type="tco",
+		file_id=file_id,
+		input_snapshot=payload.input_snapshot,
+		data_versions=payload.data_versions or {},
+	)
+	db.add(report)
+	await db.flush()
+	await log_audit(
+		db,
+		str(current_user.id),
+		action="report_generated",
+		entity_type="generated_report",
+		entity_id=str(report.id),
+		metadata={"report_type": "tco"},
+	)
+	await db.commit()
+	await db.refresh(report)
+	return report

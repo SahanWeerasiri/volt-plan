@@ -1,12 +1,13 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
+from uuid import UUID
 
 from app.core.dependencies import get_current_user
 from app.db.session import get_db
 from app.models.generated_report import GeneratedReport
 from app.schemas.common import ReportOut
-from app.services.s3_service import get_presigned_url
+from app.services.google_drive_service import get_file_download_url
 from app.services.audit_service import log as log_audit
 
 router = APIRouter()
@@ -22,7 +23,7 @@ async def list_reports(db: AsyncSession = Depends(get_db), current_user=Depends(
 
 @router.get("/{report_id}/url")
 async def get_report_url(
-	report_id: str,
+	report_id: UUID,
 	db: AsyncSession = Depends(get_db),
 	current_user=Depends(get_current_user),
 ):
@@ -35,7 +36,7 @@ async def get_report_url(
 	report = result.scalar_one_or_none()
 	if not report:
 		raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Report not found")
-	if not report.s3_key:
+	if not report.file_id:
 		raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Report not available")
 	
 	# Log report download
@@ -45,9 +46,15 @@ async def get_report_url(
 		action="report_download",
 		entity_type="generated_report",
 		entity_id=str(report.id),
-		metadata={"report_type": report.report_type, "s3_key": report.s3_key},
+		metadata={"report_type": report.report_type, "file_id": report.file_id},
 	)
 	await db.commit()
 	
-	download_url = get_presigned_url(report.s3_key)
+	try:
+		download_url = get_file_download_url(report.file_id)
+	except RuntimeError as exc:
+		raise HTTPException(
+			status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+			detail=str(exc),
+		) from exc
 	return {"download_url": download_url}

@@ -9,8 +9,30 @@ from app.core.dependencies import get_current_user
 from app.db.session import get_db
 from app.models.user import User
 from app.schemas.auth import AuthResponse, SyncUserRequest, UserOut, VerifyTokenResponse, LogoutResponse
+from app.services.google_drive_service import has_google_drive_credentials
 
 router = APIRouter()
+
+
+def _extract_role(claims: dict, default: str = "corporate_client") -> str:
+    role_claim = claims.get("role") or claims.get("roles") or claims.get("groups")
+
+    if isinstance(role_claim, str):
+        normalized = role_claim.strip().lower()
+        if normalized in {"admin", "sales_rep", "corporate_client"}:
+            return normalized
+        return default
+
+    if isinstance(role_claim, list):
+        normalized_roles = {str(item).strip().lower() for item in role_claim}
+        if "admin" in normalized_roles:
+            return "admin"
+        if "sales_rep" in normalized_roles or "sales rep" in normalized_roles:
+            return "sales_rep"
+        if "corporate_client" in normalized_roles or "corporate client" in normalized_roles:
+            return "corporate_client"
+
+    return default
 
 
 @router.post("/sync-user", response_model=AuthResponse)
@@ -57,9 +79,14 @@ async def sync_user(payload: SyncUserRequest, db: AsyncSession = Depends(get_db)
     # Check if user already exists
     result = await db.execute(select(User).where(User.asgardio_user_id == asgardio_user_id))
     user = result.scalar_one_or_none()
+
+    if not user and email:
+        email_result = await db.execute(select(User).where(User.email == email))
+        user = email_result.scalar_one_or_none()
     
     if user:
         # Update existing user: last_login timestamp and optional details
+        user.asgardio_user_id = asgardio_user_id
         user.last_login = datetime.utcnow()
         
         # Update optional fields if provided
@@ -80,7 +107,7 @@ async def sync_user(payload: SyncUserRequest, db: AsyncSession = Depends(get_db)
             sector=payload.sector,
             contact_name=payload.contact_name,
             phone=payload.phone,
-            role="corporate_client",  # Default role for new users
+            role=_extract_role(claims),
             is_verified=True,  # Asgardio handles verification
             last_login=datetime.utcnow(),
         )
@@ -143,3 +170,9 @@ async def logout(current_user: User = Depends(get_current_user)):
     # 3. Clear any server-side session data
     
     return LogoutResponse(message="Logged out successfully")
+
+
+@router.get("/google-drive/status")
+async def google_drive_status(current_user: User = Depends(get_current_user)):
+    """Check whether Google Drive is configured from GOOGLE_API_TOKEN."""
+    return {"connected": has_google_drive_credentials()}
