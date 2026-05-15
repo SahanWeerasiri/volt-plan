@@ -16,10 +16,12 @@ passlib
 pyotp
 python-multipart
 numpy-financial
-weasyprint
+reportlab
 jinja2
 boto3
 sendgrid
 google-api-python-client
 google-auth
 google-auth-oauthlib
+psycopg2
+reportlab

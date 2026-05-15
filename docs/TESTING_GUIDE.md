@@ -182,7 +182,7 @@ npm run dev
 3. Click **"Calculate Emissions"**
 4. Verify carbon savings display
 5. Click **"Generate Report"**
-6. Verify PDF generation (or 503 if WeasyPrint unavailable)
+6. Verify PDF generation (ReportLab-based; failures should be logged and retried)
 7. Save session as "Test ESG 1"
 
 **Expected Result:** ✅ ESG calculations execute, report generation attempted
@@ -195,7 +195,7 @@ npm run dev
 1. Navigate to **Reports** page
 2. Verify all generated reports from previous workflows appear in list
 3. For any report, click **"Download"**
-4. Verify browser download starts (S3 presigned URL or fallback)
+4. Verify browser download starts (Google Drive download link or fallback)
 5. Check backend logs for audit trail entry
 
 **Expected Result:** ✅ Reports list aggregates across modules, download URLs work
@@ -306,16 +306,13 @@ console.log(sessionStorage.getItem('asgardeo_access_token'))
 docker compose logs backend | tail -50
 ```
 
-### Issue: "WeasyPrint PDF generation fails"
+### Issue: "PDF generation fails"
 **Solution:**
 ```bash
-# This is expected on systems without native dependencies
-# Reports endpoint returns 503 with helpful message
-# To fix: Install optional dependencies (see gaps.md)
-# For now, this is acceptable; PDF feature is marked optional
-
-# To test mock PDF: Modify the request to include mock flag
-# (Feature implemented but not yet exposed in UI)
+# PDF generation failures are logged and often indicate template or upload issues
+# Check backend logs for `pdf_service` and `google_drive_service` errors
+# For transient upload issues, retry logic should handle retries; for template errors, check Jinja rendering output
+# To test mock PDF: Modify the request to include mock flag (test-only)
 ```
 
 ### Issue: "Elevation service returns 0 elevation"
@@ -336,7 +333,7 @@ docker compose logs backend | grep "elevation"
 | Login flow | 2-3 seconds |
 | TCO calculation | 1-2 seconds |
 | Dashboard load | 1-2 seconds (3 parallel requests) |
-| Report generation | 3-5 seconds (WeasyPrint) |
+| Report generation | 3-5 seconds (ReportLab + Google Drive upload) |
 | Session save | <1 second |
 | Session list (dashboard) | <500ms per module |
 
@@ -346,7 +343,7 @@ docker compose logs backend | grep "elevation"
 
 ### Phase 1: External Service Integration
 - [ ] Configure SendGrid API key for email notifications
-- [ ] Setup AWS S3 bucket for report storage & presigned URLs
+- [ ] (Optional) Setup object storage for report storage (S3) — default flow uses Google Drive
 - [ ] Deploy Redis for distributed caching
 
 ### Phase 2: Security Hardening

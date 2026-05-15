@@ -1,6 +1,7 @@
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi.encoders import jsonable_encoder
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -43,7 +44,8 @@ router = APIRouter(dependencies=[Depends(require_admin)])
 
 
 def _model_to_dict(model: Any) -> dict:
-    return {key: value for key, value in model.__dict__.items() if not key.startswith("_")}
+    raw_values = {key: value for key, value in model.__dict__.items() if not key.startswith("_")}
+    return jsonable_encoder(raw_values)
 
 
 

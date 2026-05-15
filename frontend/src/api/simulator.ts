@@ -84,6 +84,9 @@ export const saveSimulatorSession = (
 export const listSimulatorSessions = (): Promise<Array<{ id: string; session_name: string; created_at: string }>> =>
 	apiRequest("/simulator/sessions");
 
+export const getSimulatorSession = (session_id: string): Promise<{ id: string; session_name: string; input_snapshot: Record<string, unknown>; output_snapshot: Record<string, unknown> }> =>
+	apiRequest(`/simulator/sessions/${session_id}`);
+
 
 export type SimulatorReportRequest = {
 	session_id?: string | null;

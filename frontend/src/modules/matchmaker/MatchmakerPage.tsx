@@ -30,6 +30,8 @@ const PRIORITY_OPTIONS = ["range", "payload", "cost", "charging"];
 
 export const MatchmakerPage = () => {
 	const { results, runMatch, loading, setInputs } = useMatchmakerStore();
+	const [pendingLeadId, setPendingLeadId] = useState<string | null>(null);
+	const [leadNotice, setLeadNotice] = useState<string | null>(null);
 	const [form, setForm] = useState<MatchmakerFormState>({
 		use_case: "mixed",
 		daily_distance_km: 120,
@@ -74,16 +76,22 @@ export const MatchmakerPage = () => {
 		);
 	};
 
-	const handleEnquire = async () => {
-		const topVehicle = results?.recommendations[0];
-		if (!topVehicle) {
+	const handleEnquire = async (vehicleId: string, modelName: string) => {
+		if (pendingLeadId) {
 			return;
 		}
-		await createLead({
-			vehicle_id: topVehicle.id,
-			source_module: "matchmaker",
-			notes: JSON.stringify(form),
-		});
+		setPendingLeadId(vehicleId);
+		setLeadNotice(null);
+		try {
+			await createLead({
+				vehicle_id: vehicleId,
+				source_module: "matchmaker",
+				notes: JSON.stringify({ ...form, selected_vehicle: modelName }),
+			});
+			setLeadNotice(`Lead created for ${modelName}.`);
+		} finally {
+			setPendingLeadId(null);
+		}
 	};
 
 	return (
@@ -94,9 +102,6 @@ export const MatchmakerPage = () => {
 				actions={
 					<div className="flex gap-2">
 						<SaveSessionButton onClick={handleSaveDraft} />
-						<Button onClick={handleEnquire} disabled={!results?.recommendations.length}>
-							Enquire with JKH
-						</Button>
 					</div>
 				}
 			/>
@@ -226,10 +231,22 @@ export const MatchmakerPage = () => {
 								<MetricCard label="Price" value={formatLKR(vehicle.priceLkr)} />
 							</div>
 							<p className="text-sm text-muted-foreground">{vehicle.whyFits}</p>
+							<div className="flex justify-end">
+								<Button
+									type="button"
+									variant="outline"
+									disabled={pendingLeadId === vehicle.id}
+									onClick={() => handleEnquire(vehicle.id, vehicle.modelName)}
+								>
+									{pendingLeadId === vehicle.id ? "Creating lead..." : "Enquire with JKH"}
+								</Button>
+							</div>
 						</CardContent>
 					</Card>
 				))}
 			</div>
+
+			{leadNotice ? <p className="text-sm text-muted-foreground">{leadNotice}</p> : null}
 
 			{loading ? (
 				<p className="text-sm text-muted-foreground">Scoring vehicles...</p>
@@ -238,4 +255,4 @@ export const MatchmakerPage = () => {
 	);
 };
 // Module D root: StepIndicator
-export {};
+export { };

@@ -2,9 +2,18 @@ export type BYDVehicle = {
 	id: string;
 	model_name: string;
 	vehicle_type: string | null;
+	wltp_range_km?: number | null;
 	real_world_range_km: number | null;
+	battery_capacity_kwh?: number | null;
 	payload_kg: number | null;
+	passenger_capacity?: number | null;
+	cargo_volume_m3?: number | null;
+	base_consumption_kwh_km?: number | null;
 	purchase_price_lkr: number | null;
+	annual_maintenance_lkr?: number | null;
+	ideal_use_case?: string | null;
+	charging_type?: string | null;
+	max_charge_rate_kw?: number | null;
 	is_active: boolean;
 };
 

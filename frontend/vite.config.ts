@@ -4,6 +4,7 @@ import react from "@vitejs/plugin-react";
 
 export default defineConfig({
   plugins: [react()],
+  envPrefix: ["VITE_", "GOOGLE_MAPS_"],
   resolve: {
     alias: { "@": path.resolve(__dirname, "./src") },
   },

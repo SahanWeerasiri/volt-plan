@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { useEsgStore } from "../../store/esgStore";
 import { PageHeader } from "../../components/layout/PageHeader";
 import { StepIndicator } from "../../components/forms/StepIndicator";
@@ -14,7 +14,7 @@ import { SDGBadges } from "../../components/shared/SDGBadges";
 import { SaveSessionButton } from "../../components/shared/SaveSessionButton";
 import { listReferenceVehicles } from "../../api/reference";
 import type { BYDVehicle } from "../../types/admin";
-import { generateEsgReport, saveEsgSession } from "../../api/esg";
+import { generateEsgReport, saveEsgSession, getEsgSession } from "../../api/esg";
 import { downloadReport } from "../../api/reports";
 
 type EsgFormState = {
@@ -28,7 +28,8 @@ type EsgFormState = {
 
 export const ESGPage = () => {
 	const navigate = useNavigate();
-	const { results, runCalculation, loading, setInputs } = useEsgStore();
+	const [searchParams] = useSearchParams();
+	const { results, runCalculation, loading, setInputs, setResults } = useEsgStore();
 	const [vehicles, setVehicles] = useState<BYDVehicle[]>([]);
 	const [form, setForm] = useState<EsgFormState>({
 		fleet_size: 10,
@@ -39,16 +40,33 @@ export const ESGPage = () => {
 		solar_contribution_pct: 0,
 	});
 
+	// Load reference data and session if provided
 	useEffect(() => {
 		void (async () => {
 			const vehicleRows = await listReferenceVehicles().catch(() => []);
 			setVehicles(vehicleRows);
-			setForm((current) => ({
-				...current,
-				vehicle_id: current.vehicle_id || vehicleRows[0]?.id || "",
-			}));
+
+			// Check if loading a saved session
+			const sessionId = searchParams.get("session");
+			if (sessionId) {
+				try {
+					const session = await getEsgSession(sessionId);
+					const inputSnapshot = session.input_snapshot as EsgFormState;
+					setForm(inputSnapshot);
+					setInputs(inputSnapshot);
+					setResults(session.output_snapshot as any);
+				} catch (err) {
+					console.error("Failed to load session:", err);
+				}
+			} else {
+				// Set default selections only if not loading a session
+				setForm((current) => ({
+					...current,
+					vehicle_id: current.vehicle_id || vehicleRows[0]?.id || "",
+				}));
+			}
 		})();
-	}, []);
+	}, [searchParams, setInputs, setResults]);
 
 	const updateNumber = (field: keyof EsgFormState) => (value: string) => {
 		setForm((current) => ({ ...current, [field]: Number(value) || 0 }));

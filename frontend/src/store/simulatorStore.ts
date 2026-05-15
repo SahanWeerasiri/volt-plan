@@ -13,6 +13,7 @@ type SimulatorState = {
 
 type SimulatorActions = {
 	setInputs: (inputs: Record<string, unknown>) => void;
+	setResults: (results: SimulatorResult | null) => void;
 	runSimulation: () => Promise<void>;
 };
 
@@ -21,6 +22,7 @@ export const useSimulatorStore = create<SimulatorState & SimulatorActions>((set)
 	results: null,
 	loading: false,
 	setInputs: (inputs) => set({ inputs }),
+	setResults: (results) => set({ results }),
 	runSimulation: async () => {
 		set({ loading: true });
 		try {

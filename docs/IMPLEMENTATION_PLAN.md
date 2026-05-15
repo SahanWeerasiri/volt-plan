@@ -51,7 +51,7 @@
 ┌───────────────────▼─────────────────────────────────────┐
 │                 SERVICE LAYER                           │
 │   CalculationService · PDFService · LeadService        │
-│   ElevationService   · ExchangeRateService             │
+│   GoogleMapsRouteService · ExchangeRateService         │
 │   AuditService       · CacheService (Redis)            │
 └───────────────────┬─────────────────────────────────────┘
                     │
@@ -59,7 +59,7 @@
 │                 DATA LAYER                              │
 │   PostgreSQL 16 (primary DB)                           │
 │   Redis (session cache, API response cache)            │
-│   S3-compatible Object Store (PDF storage)             │
+│   Google Drive (PDF storage)                           │
 └───────────────────┬─────────────────────────────────────┘
                     │
 ┌───────────────────▼─────────────────────────────────────┐
@@ -72,7 +72,7 @@
 
 ```
                         ┌──────────────┐
-                        │  CloudFront  │  (CDN for React SPA + PDF downloads)
+                        │  CloudFront  │  (CDN for React SPA; PDF downloads served from Google Drive or optional object store)
                         └──────┬───────┘
                                │
                    ┌───────────▼──────────┐
@@ -324,7 +324,7 @@ CREATE TABLE generated_reports (
     user_id         UUID REFERENCES users(id),
     session_id      UUID REFERENCES saved_sessions(id),
     report_type     VARCHAR(50),            -- esg | tco_summary
-    s3_key          VARCHAR(512),           -- path in S3 / object store
+    file_id         VARCHAR(512),           -- Google Drive file id or object-store key (logical name)
     input_snapshot  JSONB NOT NULL,
     data_versions   JSONB NOT NULL,
     generated_at    TIMESTAMPTZ DEFAULT now()
@@ -635,19 +635,19 @@ A default discount rate of 12% per annum is used unless the admin configures an 
 
 ### 5.2 Route Simulation Calculation Logic
 
-#### Step A: Fetch Elevation Data
+#### Step A: Fetch Route Data from Google Maps
 
 ```python
-# ElevationService calls Open Elevation API or Google Elevation API
-# Returns: elevation_gain_m, elevation_loss_m for the route
+# GoogleMapsRouteService calls Google Maps Routes/Directions and Elevation APIs
+# Returns: route_distance_km, elevation_gain_m, elevation_loss_m for the route
 
-elevation_data = await elevation_service.get_route_elevation(
+route_data = await google_maps_route_service.get_route_profile(
     start=start_point,
     end=end_point
 )
 ```
 
-Cache the result in Redis with key `elevation:{start}:{end}` for 30 days to minimize API calls.
+Cache the result in Redis with key `route:{start}:{end}` for 30 days to minimize API calls.
 
 #### Step B: Base Energy Consumption
 
@@ -1019,14 +1019,14 @@ When a user clicks **Enquire with JKH** in the Matchmaker:
 | Requirement | Implementation |
 |---|---|
 | Module calculations < 3 seconds | All calculations are pure Python math (no DB calls in hot path). Reference data pre-loaded into app memory at startup from DB. Elevation API results cached in Redis. |
-| PDF generation < 15 seconds | WeasyPrint renders HTML template to PDF server-side. Template is pre-compiled. S3 upload is async after response. Client polls for completion. |
+| PDF generation < 15 seconds | ReportLab (server-side) generates PDFs; upload to Google Drive is performed asynchronously after generation. Client polls for completion. |
 | 100 concurrent sessions | FastAPI with multiple Uvicorn workers behind Gunicorn. Stateless API (JWT auth). Load balanced across 2+ instances. Redis handles shared cache. |
 
 ### 9.2 Security (NFR-04 to NFR-08)
 
 | Requirement | Implementation |
 |---|---|
-| HTTPS/TLS 1.2+ | Enforced at AWS ALB / CloudFront level. HSTS header set. |
+| HTTPS/TLS 1.2+ | Enforced at edge/load-balancer level (CDN or reverse proxy). HSTS header set. |
 | bcrypt password hashing | `passlib[bcrypt]` Python library, cost factor 12. |
 | RBAC | FastAPI dependency `get_current_user` checks role on every protected endpoint. Three roles: `corporate_client`, `sales_rep`, `admin`. |
 | Admin 2FA | TOTP with `pyotp`. Admin login flow: password → TOTP code → JWT issued. QR provisioning on first login. |
@@ -1037,7 +1037,7 @@ When a user clicks **Enquire with JKH** in the Matchmaker:
 | Requirement | Implementation |
 |---|---|
 | 99.5% uptime business hours | Multi-AZ RDS. ECS auto-scaling for API. ALB health checks. CloudWatch alerts. |
-| External API fallback | `ElevationService` and `ExchangeRateService` each maintain a `last_successful_value` in Redis. If API call fails/times out (5s timeout), fall back to cached value. Display yellow banner: "Using cached [data type] from [date]. Live data currently unavailable." |
+| External API fallback | `GoogleMapsRouteService` and `ExchangeRateService` each maintain a `last_successful_value` in Redis. If API call fails/times out (5s timeout), fall back to cached value. Display yellow banner: "Using cached [data type] from [date]. Live data currently unavailable." |
 
 ### 9.4 Maintainability (NFR-11 to NFR-12)
 
@@ -1066,34 +1066,34 @@ All dynamic reference data is editable through the admin panel UI without code c
 
 ## 10. External Integrations
 
-### 10.1 Elevation API
+### 10.1 Google Maps Platform
 
 ```python
-class ElevationService:
+class GoogleMapsRouteService:
     CACHE_TTL = 60 * 60 * 24 * 30  # 30 days
 
-    async def get_route_elevation(self, start: str, end: str) -> ElevationResult:
-        cache_key = f"elevation:{start}:{end}"
+    async def get_route_profile(self, start: str, end: str) -> RouteProfile:
+        cache_key = f"route:{start}:{end}"
 
         # Check Redis cache first
         cached = await redis.get(cache_key)
         if cached:
-            return ElevationResult.parse_raw(cached)
+            return RouteProfile.parse_raw(cached)
 
         try:
-            # Call Open Elevation API
-            result = await http_client.get(
-                "https://api.open-elevation.com/api/v1/lookup",
-                params={"locations": f"{start}|{end}"},
-                timeout=5.0
+            # Call Google Maps Routes/Directions + Elevation APIs
+            result = await google_maps_client.get_route_profile(
+                origin=start,
+                destination=end,
+                timeout=5.0,
             )
-            elevation_data = ElevationResult(**result.json())
-            await redis.set(cache_key, elevation_data.json(), ex=self.CACHE_TTL)
-            return elevation_data
+            route_data = RouteProfile(**result)
+            await redis.set(cache_key, route_data.json(), ex=self.CACHE_TTL)
+            return route_data
 
         except (HTTPError, TimeoutError):
-            # Fall back to flat terrain assumption
-            return ElevationResult(gain_m=0, loss_m=0, is_cached=False, is_fallback=True)
+            # Fall back to the most recent cached route profile or a flat-terrain assumption
+            return RouteProfile(distance_km=0, gain_m=0, loss_m=0, is_cached=False, is_fallback=True)
 ```
 
 ### 10.2 Exchange Rate API
@@ -1154,11 +1154,21 @@ The admin panel is a separate set of protected routes (`/admin/*`) accessible on
 
 ## 12. PDF Report Generation
 
+### Tool Rationale
+
+- **Asgardio (OIDC)**: Enterprise-ready identity provider simplifies SSO, RBAC and MFA enforcement without building an internal auth system.
+- **Redis**: In-memory caching for external API results and session data to meet performance NFRs and reduce upstream load.
+- **Alembic**: Database migration tool to manage schema evolution across environments with repeatable, versioned migrations.
+- **Google Drive**: Chosen for initial deployments as a zero-infrastructure storage backend for generated PDFs — easy shareable links, minimal ops and low friction for POC/early users. Optional S3-compatible storage remains a valid alternative for mature deployments.
+- **ReportLab**: Pure-Python PDF generation library that avoids system dependencies (Cairo/Pango). Reliable across Windows/macOS/Linux and CI environments.
+- **asyncpg**: Async Postgres driver providing improved concurrency and compatibility with SQLAlchemy's asyncio engine.
+
+
 ### 12.1 Tech Stack
 
-- **Backend:** WeasyPrint (Python) renders Jinja2 HTML template → PDF bytes
-- **Storage:** PDF bytes uploaded to S3, `generated_reports.s3_key` updated
-- **Delivery:** Frontend receives a pre-signed S3 URL (valid 1 hour) for download
+- **Backend:** ReportLab (Python) generates PDF bytes from template/text (no system GTK/Cairo dependencies)
+- **Storage:** PDF bytes uploaded to Google Drive (or optional object store); `generated_reports.file_id` updated
+- **Delivery:** Frontend receives a Google Drive download link (or optional presigned URL from object store)
 
 ### 12.2 ESG Report Structure
 
@@ -1197,11 +1207,11 @@ Page 5: Data Sources & Legal Disclaimer
    a. Fetch session inputs + computed outputs from saved_sessions
    b. Fetch current data versions (tariff, emission factor, exchange rate)
    c. Render Jinja2 HTML template with all data
-   d. WeasyPrint: HTML → PDF bytes
-   e. Upload PDF to S3: key = reports/{user_id}/{report_id}.pdf
-   f. Insert row in generated_reports
-   g. Write audit_log entry
-   h. Return { report_id, download_url (pre-signed S3) }
+    d. ReportLab: generate PDF bytes from Jinja2-rendered HTML or structured report content
+    e. Upload PDF to Google Drive: file created under configured folder (store `file_id`)
+    f. Insert row in `generated_reports` with `file_id`
+    g. Write `audit_log` entry
+    h. Return { report_id, download_url (Google Drive link) }
 4. Frontend: opens download URL in new tab
 5. Report appears in user's "My Reports" dashboard
 ```

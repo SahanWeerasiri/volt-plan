@@ -197,3 +197,21 @@ async def list_sessions(
 		)
 	)
 	return result.scalars().all()
+
+
+@router.get("/sessions/{session_id}", response_model=SavedSessionOut)
+async def get_session(
+	session_id: str,
+	db: AsyncSession = Depends(get_db),
+	current_user=Depends(get_current_user),
+):
+	result = await db.scalar(
+		select(SavedSession).where(
+			SavedSession.id == uuid.UUID(session_id),
+			SavedSession.user_id == current_user.id,
+			SavedSession.module == "esg",
+		)
+	)
+	if not result:
+		raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Session not found")
+	return result

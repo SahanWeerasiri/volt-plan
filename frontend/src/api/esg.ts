@@ -42,7 +42,7 @@ export type EsgReportRequest = {
 export type EsgReportResponse = {
 	id: string;
 	report_type: string | null;
-	s3_key: string | null;
+	file_id: string | null;
 	generated_at?: string | null;
 };
 
@@ -61,3 +61,6 @@ export const saveEsgSession = (
 
 export const listEsgSessions = (): Promise<Array<{ id: string; session_name: string; created_at: string }>> =>
 	apiRequest("/esg/sessions");
+
+export const getEsgSession = (session_id: string): Promise<{ id: string; session_name: string; input_snapshot: Record<string, unknown>; output_snapshot: Record<string, unknown> }> =>
+	apiRequest(`/esg/sessions/${session_id}`);

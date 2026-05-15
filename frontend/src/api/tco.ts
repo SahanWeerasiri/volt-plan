@@ -64,6 +64,9 @@ export const saveTcoSession = (
 export const listTcoSessions = (): Promise<Array<{ id: string; session_name: string; created_at: string }>> =>
 	apiRequest("/tco/sessions");
 
+export const getTcoSession = (session_id: string): Promise<{ id: string; session_name: string; input_snapshot: Record<string, unknown>; output_snapshot: Record<string, unknown> }> =>
+	apiRequest(`/tco/sessions/${session_id}`);
+
 
 export type TcoReportRequest = {
 	session_id?: string | null;

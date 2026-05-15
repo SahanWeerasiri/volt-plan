@@ -67,7 +67,7 @@ Global Warming Potential
 
 2. Overall Description
 2.1 Product Perspective
-Volt-Plan is a standalone, web-based B2B SaaS application hosted on JKH's infrastructure. It does not integrate with real-time GPS systems or payment gateways. It interfaces with select external data sources (electricity tariff tables, elevation APIs, exchange rate feeds) to maintain data accuracy.
+Volt-Plan is a standalone, web-based B2B SaaS application hosted on JKH's infrastructure. It does not integrate with real-time GPS systems or payment gateways. It interfaces with select external data sources (electricity tariff tables, Google Maps route/elevation APIs, exchange rate feeds) to maintain data accuracy.
 2.2 Product Context — Why This Exists
 JKH (through John Keells CG Auto) is the authorized distributor for BYD vehicles in Sri Lanka. While BYD has achieved strong penetration in the passenger car segment by early 2026, commercial fleet conversion (vans, trucks, buses) remains slow. Corporate clients cite three barriers:
 Infrastructure Anxiety: Uncertainty about charging adequacy for commercial routes.
@@ -109,7 +109,7 @@ Hosted on JKH-approved cloud infrastructure (AWS / Azure preferred).
 All monetary values displayed in Sri Lankan Rupees (LKR) unless otherwise specified.
 The platform must not store sensitive financial data beyond what is required for session/report purposes.
 PDF reports must carry JKH branding and a legal disclaimer.
-No real-time GPS data; route elevation data is pre-loaded or fetched via approved elevation API.
+No real-time GPS data; route geometry, distance, and elevation data are pre-loaded or fetched via Google Maps Platform APIs.
 No payment processing of any kind within the platform.
 
 3. Stakeholders & User Roles
@@ -188,7 +188,7 @@ FR-A-13: The system shall display monthly cash flow delta (EV cost − diesel co
 4.2 Module B — Operational Feasibility Simulator
 4.2.1 Route & Range Simulation
 FR-B-01: The system shall allow users to input trip start point, end point, number of stops, stop duration, payload weight, passenger count, departure time, and trip frequency.
-FR-B-02: The system shall retrieve or look up elevation gain/loss for the entered route using pre-loaded corridor data or an approved elevation API.
+FR-B-02: The system shall retrieve route geometry, distance, and elevation gain/loss for the entered route using pre-loaded corridor data or Google Maps Platform APIs.
 FR-B-03: The system shall calculate estimated energy consumption for the trip, applying payload, elevation, AC load, and urban/highway adjustment factors to the selected BYD model's base consumption.
 FR-B-04: The system shall calculate the estimated SoC at trip end and compare it against the configured minimum safe SoC buffer.
 FR-B-05: The system shall return a feasibility verdict: FEASIBLE, MARGINAL, or NOT FEASIBLE, with a brief explanation.
@@ -269,8 +269,8 @@ CEYPETCO / CPC
 National diesel price
 Per revision
 Manual admin update
-Open Elevation API / Google Elevation API
-Route elevation profiles
+Google Maps Platform (Routes/Directions/Elevation APIs)
+Route geometry, distance, and elevation profiles
 On-demand (per route query)
 REST API call
 ExchangeRate-API / CBSL
@@ -297,8 +297,8 @@ Admin Panel ↔ Emission Factors
 Update CO₂ factors
 TCO Engine ↔ Financing DB
 Pull partner rates for amortization
-Route Simulator ↔ Elevation API
-Fetch elevation profile per route
+Route Simulator ↔ Google Maps Platform
+Fetch route geometry, distance, and elevation profile per route
 ESG Reporter ↔ PDF Generator
 Pass computed data to server-side PDF renderer
 Matchmaker ↔ Vehicle DB

@@ -24,11 +24,10 @@ Required keys:
 
 Optional but recommended:
 
-- `AWS_ACCESS_KEY_ID`
-- `AWS_SECRET_ACCESS_KEY`
-- `S3_BUCKET_NAME`
 - `SENDGRID_API_KEY`
 - `FROM_EMAIL`
+- `GOOGLE_API_TOKEN`    # JSON credentials/token used by Google Drive integration (see setup script)
+- `GOOGLE_DRIVE_FOLDER_ID`  # Optional: folder ID to upload generated reports into
 
 `ASGARDIO_JWKS_URL` is auto-derived as:
 
@@ -39,6 +38,33 @@ Optional but recommended:
 - `VITE_ASGARDIO_CLIENT_ID`
 - `VITE_ASGARDIO_BASE_URL`
 - `VITE_API_BASE_URL` (example: `http://localhost:8000/api/v1`)
+- `GOOGLE_MAPS_API_KEY` (required for simulator map-based location and distance detection)
+
+### Google Maps API Key Setup (Route Simulator)
+
+1. Open Google Cloud Console and create/select a project.
+2. Enable billing for that project.
+3. Enable these APIs:
+   - Maps JavaScript API
+   - Places API
+   - Directions API
+4. Go to APIs & Services > Credentials and create an API key.
+5. Restrict the key:
+   - Application restrictions: HTTP referrers
+   - Add local referrer: `http://localhost:5173/*`
+   - API restrictions: limit to the APIs listed above
+6. Add to `frontend/.env`:
+
+```env
+GOOGLE_MAPS_API_KEY=your_api_key_here
+```
+
+7. Restart frontend dev server:
+
+```zsh
+cd frontend
+npm run dev
+```
 
 ## 3) Asgardio Setup
 

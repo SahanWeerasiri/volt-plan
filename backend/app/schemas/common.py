@@ -1,7 +1,7 @@
 from datetime import datetime
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class SavedSessionOut(BaseModel):
@@ -18,9 +18,10 @@ class SavedSessionOut(BaseModel):
 
 
 class ReportOut(BaseModel):
-	model_config = ConfigDict(from_attributes=True)
+	model_config = ConfigDict(from_attributes=True, populate_by_name=True)
 
 	id: UUID
-	report_type: str | None = None
-	file_id: str | None = None
-	generated_at: datetime | None = None
+	reportType: str | None = Field(None, alias="report_type")
+	clientName: str | None = Field(None, alias="client_name")
+	createdAt: datetime | None = Field(None, alias="generated_at")
+	fileId: str | None = Field(None, alias="file_id")

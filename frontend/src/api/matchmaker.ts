@@ -49,7 +49,7 @@ export const matchVehicles = async (payload: MatchmakerRequest): Promise<Matchma
 };
 
 export const createLead = (payload: LeadCreatePayload): Promise<{ id: string; status: string }> =>
-	apiRequest("/matchmaker/leads", { method: "POST", body: payload });
+	apiRequest("/leads", { method: "POST", body: payload });
 
 export const listLeads = (): Promise<Array<{ id: string; vehicle_id: string; status: string; created_at: string }>> =>
 	apiRequest("/matchmaker/leads");

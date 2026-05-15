@@ -12,6 +12,7 @@ from app.services.matchmaker_service import build_priority_weights, generate_why
 from app.services.email_service import send_lead_notification
 
 router = APIRouter()
+leads_router = APIRouter()
 
 
 @router.post("/recommend", response_model=MatchmakerResult)
@@ -38,8 +39,7 @@ async def recommend(payload: MatchmakerRequest, db: AsyncSession = Depends(get_d
 	return MatchmakerResult(recommendations=recommendations)
 
 
-@router.post("/leads")
-async def create_lead(
+async def _create_lead(
 	payload: LeadCreate,
 	db: AsyncSession = Depends(get_db),
 	current_user=Depends(get_current_user),
@@ -73,3 +73,21 @@ async def create_lead(
 			logger.error(f"Failed to send lead notification: {e}")
 	
 	return {"id": str(lead.id), "status": lead.status}
+
+
+@router.post("/leads")
+async def create_matchmaker_lead(
+	payload: LeadCreate,
+	db: AsyncSession = Depends(get_db),
+	current_user=Depends(get_current_user),
+):
+	return await _create_lead(payload=payload, db=db, current_user=current_user)
+
+
+@leads_router.post("/leads")
+async def create_lead(
+	payload: LeadCreate,
+	db: AsyncSession = Depends(get_db),
+	current_user=Depends(get_current_user),
+):
+	return await _create_lead(payload=payload, db=db, current_user=current_user)

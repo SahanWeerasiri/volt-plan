@@ -13,6 +13,7 @@ type EsgState = {
 
 type EsgActions = {
 	setInputs: (inputs: Record<string, unknown>) => void;
+	setResults: (results: EsgResult | null) => void;
 	runCalculation: () => Promise<void>;
 };
 
@@ -21,6 +22,7 @@ export const useEsgStore = create<EsgState & EsgActions>((set) => ({
 	results: null,
 	loading: false,
 	setInputs: (inputs) => set({ inputs }),
+	setResults: (results) => set({ results }),
 	runCalculation: async () => {
 		set({ loading: true });
 		try {

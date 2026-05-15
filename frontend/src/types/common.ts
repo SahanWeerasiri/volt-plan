@@ -32,10 +32,10 @@ export type SavedSession = {
 
 export type ReportRecord = {
 	id: string;
-	reportType: "esg" | "tco_summary";
+	reportType: string;
 	createdAt: Date;
-	downloadUrl: string;
-	clientName: string;
+	fileId: string | null;
+	clientName: string | null;
 };
 
 export type DashboardSnapshot = {

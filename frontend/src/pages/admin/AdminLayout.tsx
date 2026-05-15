@@ -1,246 +1,82 @@
 import { useEffect, useState } from "react";
-import {
-	listVehicles,
-	listTariffs,
-	listEmissions,
-	listFinancing,
-	listChargers,
-	listLeads,
-	listAuditLogs,
-	getRefConfig,
-} from "../../api/admin";
-import type {
-	AuditLog,
-	BYDVehicle,
-	ChargerSpec,
-	EmissionFactor,
-	FinancingPartner,
-	Lead,
-	RefDataConfig,
-	TariffTable,
-} from "../../types/admin";
+import { listAuditLogs, listLeads } from "../../api/admin";
+import type { AuditLog, Lead } from "../../types/admin";
 import { PageHeader } from "../../components/layout/PageHeader";
 import { Card, CardContent, CardHeader, CardTitle } from "../../components/ui/Card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../../components/ui/tabs";
 import { Badge } from "../../components/ui/Badge";
-import { formatNumber } from "../../utils/formatters";
+import { VehicleDBPage } from "./VehicleDBPage";
+import { TariffTablePage } from "./TariffTablePage";
+import { EmissionFactorPage } from "./EmissionFactorPage";
+import { FinancingPartnerPage } from "./FinancingPartnerPage";
+import { ChargerSpecPage } from "./ChargerSpecPage";
+import { RefDataConfigPage } from "./RefDataConfigPage";
 
 export const AdminLayout = () => {
-	const [vehicles, setVehicles] = useState<BYDVehicle[]>([]);
-	const [tariffs, setTariffs] = useState<TariffTable[]>([]);
-	const [emissions, setEmissions] = useState<EmissionFactor[]>([]);
-	const [financing, setFinancing] = useState<FinancingPartner[]>([]);
-	const [chargers, setChargers] = useState<ChargerSpec[]>([]);
 	const [leads, setLeads] = useState<Lead[]>([]);
 	const [auditLogs, setAuditLogs] = useState<AuditLog[]>([]);
-	const [refConfig, setRefConfig] = useState<RefDataConfig | null>(null);
 
 	useEffect(() => {
-		Promise.all([
-			listVehicles(),
-			listTariffs(),
-			listEmissions(),
-			listFinancing(),
-			listChargers(),
-			listLeads(),
-			listAuditLogs(),
-			getRefConfig(),
-		]).then(
-			([vehicles, tariffs, emissions, financing, chargers, leads, auditLogs, refConfig]) => {
-				setVehicles(vehicles);
-				setTariffs(tariffs);
-				setEmissions(emissions);
-				setFinancing(financing);
-				setChargers(chargers);
-				setLeads(leads);
-				setAuditLogs(auditLogs);
-				setRefConfig(refConfig);
-			}
-		);
+		Promise.all([listLeads(), listAuditLogs()]).then(([leadData, auditData]) => {
+			setLeads(leadData);
+			setAuditLogs(auditData);
+		});
 	}, []);
 
 	return (
 		<div className="space-y-6">
 			<PageHeader
 				title="Admin Panel"
-				description="Manage reference data, users, and audit logs."
+				description="Manage shared platform reference data and module-specific operating configs."
 			/>
 
+			<Card className="shadow-soft">
+				<CardHeader>
+					<CardTitle>Configuration groups</CardTitle>
+				</CardHeader>
+				<CardContent className="grid gap-4 md:grid-cols-2">
+					<div className="space-y-2">
+						<p className="text-sm font-semibold text-foreground">Common platform configs</p>
+						<p className="text-sm text-muted-foreground">These values feed multiple modules and should be maintained centrally by admin.</p>
+						<ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">
+							<li>Vehicle database for TCO and Matchmaker</li>
+							<li>Tariff tables for TCO and Simulator</li>
+							<li>Emission factors and carbon credit parameters for ESG</li>
+							<li>Financing partners for TCO and Matchmaker inquiry context</li>
+							<li>Charger specs and reference data for simulator calculations</li>
+						</ul>
+					</div>
+					<div className="space-y-2">
+						<p className="text-sm font-semibold text-foreground">Module-specific configs</p>
+						<p className="text-sm text-muted-foreground">These are the knobs each module depends on most directly.</p>
+						<ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">
+							<li>TCO: tariffs, financing partners, vehicle cost data</li>
+							<li>Simulator: charger specs, reference data, vehicle range data</li>
+							<li>ESG: emission factors, diesel price, USD/LKR, VCM price</li>
+							<li>Matchmaker: vehicles, financing partners, lead routing context</li>
+						</ul>
+					</div>
+				</CardContent>
+			</Card>
+
 			<Tabs defaultValue="vehicles">
-				<TabsList>
+				<TabsList className="flex flex-wrap">
 					<TabsTrigger value="vehicles">Vehicles</TabsTrigger>
 					<TabsTrigger value="tariffs">Tariffs</TabsTrigger>
 					<TabsTrigger value="emissions">Emissions</TabsTrigger>
 					<TabsTrigger value="financing">Financing</TabsTrigger>
 					<TabsTrigger value="chargers">Chargers</TabsTrigger>
-					<TabsTrigger value="reference">Reference Config</TabsTrigger>
+					<TabsTrigger value="reference">Reference</TabsTrigger>
 					<TabsTrigger value="leads">Leads</TabsTrigger>
 					<TabsTrigger value="audit">Audit Logs</TabsTrigger>
 				</TabsList>
 
-				<TabsContent value="vehicles">
-					<Card className="shadow-soft">
-						<CardHeader>
-							<CardTitle>BYD vehicles</CardTitle>
-						</CardHeader>
-						<CardContent className="space-y-3">
-							{vehicles.map((vehicle) => (
-								<div
-									key={vehicle.id}
-									className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-background px-4 py-3"
-								>
-									<div>
-										<p className="font-semibold text-foreground">{vehicle.modelName}</p>
-										<p className="text-xs text-muted-foreground">
-											{vehicle.vehicleType} · Range {vehicle.rangeKm} km · Payload {vehicle.payloadKg} kg
-										</p>
-									</div>
-									<Badge variant={vehicle.isActive ? "default" : "secondary"}>
-										{vehicle.isActive ? "Active" : "Inactive"}
-									</Badge>
-								</div>
-							))}
-						</CardContent>
-					</Card>
-				</TabsContent>
-
-				<TabsContent value="tariffs">
-					<Card className="shadow-soft">
-						<CardHeader>
-							<CardTitle>Tariff revisions</CardTitle>
-						</CardHeader>
-						<CardContent className="space-y-3">
-							{tariffs.map((tariff) => (
-								<div
-									key={tariff.id}
-									className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-background px-4 py-3"
-								>
-									<div>
-										<p className="font-semibold text-foreground capitalize">{tariff.category}</p>
-										<p className="text-xs text-muted-foreground">
-											Base rate {formatNumber(tariff.baseRate)} · Demand charge {formatNumber(tariff.demandCharge)}
-										</p>
-									</div>
-									<Badge variant={tariff.isCurrent ? "default" : "secondary"}>
-										{tariff.isCurrent ? "Current" : "Archived"}
-									</Badge>
-								</div>
-							))}
-						</CardContent>
-					</Card>
-				</TabsContent>
-
-				<TabsContent value="emissions">
-					<Card className="shadow-soft">
-						<CardHeader>
-							<CardTitle>Emission factors</CardTitle>
-						</CardHeader>
-						<CardContent className="space-y-3">
-							{emissions.map((item) => (
-								<div
-									key={item.id}
-									className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-background px-4 py-3"
-								>
-									<div>
-										<p className="font-semibold text-foreground">{item.factorType}</p>
-										<p className="text-xs text-muted-foreground">
-											{formatNumber(item.value)} {item.unit}
-										</p>
-									</div>
-									<Badge variant={item.isCurrent ? "default" : "secondary"}>
-										{item.isCurrent ? "Current" : "Archived"}
-									</Badge>
-								</div>
-							))}
-						</CardContent>
-					</Card>
-				</TabsContent>
-
-				<TabsContent value="financing">
-					<Card className="shadow-soft">
-						<CardHeader>
-							<CardTitle>Financing partners</CardTitle>
-						</CardHeader>
-						<CardContent className="space-y-3">
-							{financing.map((partner) => (
-								<div
-									key={partner.id}
-									className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-background px-4 py-3"
-								>
-									<div>
-										<p className="font-semibold text-foreground">{partner.partnerName}</p>
-										<p className="text-xs text-muted-foreground">
-											{formatNumber(partner.annualRatePct)}% · Tenure {partner.minTenure}-{partner.maxTenure} months
-										</p>
-									</div>
-									<Badge variant={partner.isActive ? "default" : "secondary"}>
-										{partner.isActive ? "Active" : "Inactive"}
-									</Badge>
-								</div>
-							))}
-						</CardContent>
-					</Card>
-				</TabsContent>
-
-				<TabsContent value="chargers">
-					<Card className="shadow-soft">
-						<CardHeader>
-							<CardTitle>Charger specs</CardTitle>
-						</CardHeader>
-						<CardContent className="space-y-3">
-							{chargers.map((charger) => (
-								<div
-									key={charger.id}
-									className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-background px-4 py-3"
-								>
-									<div>
-										<p className="font-semibold text-foreground">{charger.chargerType}</p>
-										<p className="text-xs text-muted-foreground">
-											{charger.powerKw} kW · LKR {formatNumber(charger.unitCostLkr)}
-										</p>
-									</div>
-									<Badge variant={charger.isActive ? "default" : "secondary"}>
-										{charger.isActive ? "Active" : "Inactive"}
-									</Badge>
-								</div>
-							))}
-						</CardContent>
-					</Card>
-				</TabsContent>
-
-				<TabsContent value="reference">
-					<Card className="shadow-soft">
-						<CardHeader>
-							<CardTitle>Reference configuration</CardTitle>
-						</CardHeader>
-						<CardContent className="grid gap-4 md:grid-cols-3">
-							<div>
-								<p className="text-xs text-muted-foreground">Diesel price</p>
-								<p className="text-lg font-semibold text-foreground">LKR {formatNumber(refConfig?.dieselPriceLkr ?? 0)}</p>
-							</div>
-							<div>
-								<p className="text-xs text-muted-foreground">USD/LKR</p>
-								<p className="text-lg font-semibold text-foreground">{formatNumber(refConfig?.usdLkrRate ?? 0)}</p>
-							</div>
-							<div>
-								<p className="text-xs text-muted-foreground">VCM price</p>
-								<p className="text-lg font-semibold text-foreground">USD {formatNumber(refConfig?.vcmPriceUsd ?? 0)}</p>
-							</div>
-							<div>
-								<p className="text-xs text-muted-foreground">Match score min</p>
-								<p className="text-lg font-semibold text-foreground">{formatNumber(refConfig?.minMatchScore ?? 0)}%</p>
-							</div>
-							<div>
-								<p className="text-xs text-muted-foreground">SoC buffer</p>
-								<p className="text-lg font-semibold text-foreground">{formatNumber(refConfig?.socBufferPct ?? 0)}%</p>
-							</div>
-							<div>
-								<p className="text-xs text-muted-foreground">Discount rate</p>
-								<p className="text-lg font-semibold text-foreground">{formatNumber(refConfig?.discountRatePct ?? 0)}%</p>
-							</div>
-						</CardContent>
-					</Card>
-				</TabsContent>
+				<TabsContent value="vehicles"><VehicleDBPage /></TabsContent>
+				<TabsContent value="tariffs"><TariffTablePage /></TabsContent>
+				<TabsContent value="emissions"><EmissionFactorPage /></TabsContent>
+				<TabsContent value="financing"><FinancingPartnerPage /></TabsContent>
+				<TabsContent value="chargers"><ChargerSpecPage /></TabsContent>
+				<TabsContent value="reference"><RefDataConfigPage /></TabsContent>
 
 				<TabsContent value="leads">
 					<Card className="shadow-soft">
@@ -249,19 +85,15 @@ export const AdminLayout = () => {
 						</CardHeader>
 						<CardContent className="space-y-3">
 							{leads.map((lead) => (
-								<div
-									key={lead.id}
-									className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-background px-4 py-3"
-								>
+								<div key={lead.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-background px-4 py-3">
 									<div>
-										<p className="font-semibold text-foreground">{lead.clientName}</p>
-										<p className="text-xs text-muted-foreground">
-											{lead.vehicleModel} · {lead.status}
-										</p>
+										<p className="font-semibold text-foreground">Lead {lead.id}</p>
+										<p className="text-xs text-muted-foreground">Vehicle {lead.vehicle_id ?? "-"} · Status {lead.status ?? "-"}</p>
 									</div>
-									<Badge variant="secondary">{lead.assignedRep}</Badge>
+									<Badge variant="secondary">Rep {lead.assigned_rep_id ?? "unassigned"}</Badge>
 								</div>
 							))}
+							{leads.length === 0 ? <p className="text-sm text-muted-foreground">No leads yet.</p> : null}
 						</CardContent>
 					</Card>
 				</TabsContent>
@@ -273,17 +105,15 @@ export const AdminLayout = () => {
 						</CardHeader>
 						<CardContent className="space-y-3">
 							{auditLogs.map((log) => (
-								<div
-									key={log.id}
-									className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-background px-4 py-3"
-								>
+								<div key={log.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-background px-4 py-3">
 									<div>
 										<p className="font-semibold text-foreground">{log.action}</p>
-										<p className="text-xs text-muted-foreground">{log.entityType}</p>
+										<p className="text-xs text-muted-foreground">{log.entity_type ?? "-"}</p>
 									</div>
-									<Badge variant="secondary">{log.userName}</Badge>
+									<Badge variant="secondary">{log.user_id ?? "system"}</Badge>
 								</div>
 							))}
+							{auditLogs.length === 0 ? <p className="text-sm text-muted-foreground">No audit logs yet.</p> : null}
 						</CardContent>
 					</Card>
 				</TabsContent>

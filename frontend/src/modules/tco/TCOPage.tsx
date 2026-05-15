@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { useTcoStore } from "../../store/tcoStore";
 import { PageHeader } from "../../components/layout/PageHeader";
 import { StepIndicator } from "../../components/forms/StepIndicator";
@@ -12,7 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from ".
 import { formatLKR, formatPercent } from "../../utils/formatters";
 import { SaveSessionButton } from "../../components/shared/SaveSessionButton";
 import { DataFreshnessBanner } from "../../components/shared/DataFreshnessBanner";
-import { generateTcoReport, saveTcoSession } from "../../api/tco";
+import { generateTcoReport, saveTcoSession, getTcoSession } from "../../api/tco";
 import { downloadReport } from "../../api/reports";
 import {
 	listReferenceChargerSpecs,
@@ -40,7 +40,8 @@ type TcoFormState = {
 
 export const TCOPage = () => {
 	const navigate = useNavigate();
-	const { results, runCalculation, loading, setInputs } = useTcoStore();
+	const [searchParams] = useSearchParams();
+	const { results, runCalculation, loading, setInputs, setResults } = useTcoStore();
 	const [vehicles, setVehicles] = useState<BYDVehicle[]>([]);
 	const [partners, setPartners] = useState<FinancingPartner[]>([]);
 	const [chargers, setChargers] = useState<ChargerSpec[]>([]);
@@ -61,6 +62,7 @@ export const TCOPage = () => {
 		charger_spec_id: "",
 	});
 
+	// Load reference data and session if provided
 	useEffect(() => {
 		void (async () => {
 			const [vehicleRows, partnerRows, chargerRows] = await Promise.all([
@@ -71,14 +73,30 @@ export const TCOPage = () => {
 			setVehicles(vehicleRows);
 			setPartners(partnerRows);
 			setChargers(chargerRows);
-			setForm((current) => ({
-				...current,
-				vehicle_id: current.vehicle_id || vehicleRows[0]?.id || "",
-				financing_partner_id: current.financing_partner_id || partnerRows[0]?.id || "",
-				charger_spec_id: current.charger_spec_id || chargerRows[0]?.id || "",
-			}));
+
+			// Check if loading a saved session
+			const sessionId = searchParams.get("session");
+			if (sessionId) {
+				try {
+					const session = await getTcoSession(sessionId);
+					const inputSnapshot = session.input_snapshot as TcoFormState;
+					setForm(inputSnapshot);
+					setInputs(inputSnapshot);
+					setResults(session.output_snapshot as any);
+				} catch (err) {
+					console.error("Failed to load session:", err);
+				}
+			} else {
+				// Set default selections only if not loading a session
+				setForm((current) => ({
+					...current,
+					vehicle_id: current.vehicle_id || vehicleRows[0]?.id || "",
+					financing_partner_id: current.financing_partner_id || partnerRows[0]?.id || "",
+					charger_spec_id: current.charger_spec_id || chargerRows[0]?.id || "",
+				}));
+			}
 		})();
-	}, []);
+	}, [searchParams, setInputs, setResults]);
 
 	const updateNumber = (field: keyof TcoFormState) => (value: string) => {
 		setForm((current) => ({ ...current, [field]: Number(value) || 0 }));

@@ -7,6 +7,7 @@ router.include_router(tco.router,         prefix="/tco",         tags=["TCO Engi
 router.include_router(simulator.router,   prefix="/simulator",   tags=["Simulator"])
 router.include_router(esg.router,         prefix="/esg",         tags=["ESG Reporter"])
 router.include_router(matchmaker.router,  prefix="/matchmaker",  tags=["Fleet Matchmaker"])
+router.include_router(matchmaker.leads_router,                   tags=["Fleet Matchmaker"])
 router.include_router(reports.router,     prefix="/reports",     tags=["Reports"])
 router.include_router(reference.router,   prefix="/reference",   tags=["Reference Data"])
 router.include_router(admin.router,       prefix="/admin",       tags=["Admin"])
