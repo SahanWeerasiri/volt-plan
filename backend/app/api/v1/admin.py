@@ -11,9 +11,12 @@ from app.models.audit_log import AuditLog
 from app.models.byd_vehicle import BydVehicle
 from app.models.charger_spec import ChargerSpec
 from app.models.emission_factor import EmissionFactor
+from app.models.esg_adjustment_factors import EsgAdjustmentFactors
 from app.models.financing_partner import FinancingPartner
 from app.models.lead import Lead
+from app.models.matchmaker_config import MatchmakerAdjustmentFactors
 from app.models.reference_data_config import ReferenceDataConfig
+from app.models.simulator_config import SimulatorAdjustmentFactors
 from app.models.reference_data_version import ReferenceDataVersion
 from app.models.tariff_table import TariffTable
 from app.models.user import User
@@ -28,12 +31,18 @@ from app.schemas.admin import (
     EmissionFactorOut,
     EmissionFactorCreate,
     EmissionFactorUpdate,
+    EsgAdjustmentFactorsOut,
+    EsgAdjustmentFactorsUpdate,
     FinancingPartnerOut,
     FinancingPartnerCreate,
     FinancingPartnerUpdate,
     LeadOut,
+    MatchmakerAdjustmentFactorsOut,
+    MatchmakerAdjustmentFactorsUpdate,
     ReferenceDataConfigOut,
     ReferenceDataConfigUpdate,
+    SimulatorAdjustmentFactorsOut,
+    SimulatorAdjustmentFactorsUpdate,
     TariffTableOut,
     TariffTableCreate,
     TariffTableUpdate,
@@ -464,6 +473,164 @@ async def update_ref_config(
         str(current_user.id),
         action="admin_update",
         entity_type="reference_data_config",
+        entity_id=str(config.id),
+    )
+    await db.commit()
+    await db.refresh(config)
+    return config
+
+
+@router.get("/simulator-config", response_model=SimulatorAdjustmentFactorsOut | None)
+async def get_simulator_config(db: AsyncSession = Depends(get_db)):
+    result = await db.execute(select(SimulatorAdjustmentFactors))
+    return result.scalar_one_or_none()
+
+
+@router.put("/simulator-config", response_model=SimulatorAdjustmentFactorsOut)
+async def update_simulator_config(
+    payload: SimulatorAdjustmentFactorsUpdate,
+    db: AsyncSession = Depends(get_db),
+    current_user=Depends(require_admin),
+):
+    result = await db.execute(select(SimulatorAdjustmentFactors))
+    config = result.scalar_one_or_none()
+    if not config:
+        config = SimulatorAdjustmentFactors(
+            payload_factor_pct=payload.payload_factor_pct or 10.0,
+            elevation_kwh_per_m=payload.elevation_kwh_per_m or 0.0027,
+            ac_load_factor_day=payload.ac_load_factor_day or 1.10,
+            ac_load_factor_night=payload.ac_load_factor_night or 1.05,
+            urban_factor=payload.urban_factor or 1.05,
+            highway_factor=payload.highway_factor or 1.00,
+            passenger_factor_pct=payload.passenger_factor_pct or 0.5,
+            regen_recovery_factor=payload.regen_recovery_factor or 0.65,
+            min_safe_soc_buffer_pct=payload.min_safe_soc_buffer_pct or 15.0,
+            ceb_demand_charge_lkr_per_kva=payload.ceb_demand_charge_lkr_per_kva,
+            panel_upgrade_cost_lkr_per_kva=payload.panel_upgrade_cost_lkr_per_kva,
+        )
+        db.add(config)
+        await db.flush()
+        _record_version(db, "simulator_adjustment_factors", config.id, None, _model_to_dict(config), str(current_user.id))
+        await log_audit(
+            db,
+            str(current_user.id),
+            action="admin_create",
+            entity_type="simulator_adjustment_factors",
+            entity_id=str(config.id),
+        )
+        await db.commit()
+        await db.refresh(config)
+        return config
+
+    previous = _model_to_dict(config)
+    for key, value in payload.model_dump(exclude_unset=True).items():
+        setattr(config, key, value)
+    await db.flush()
+    _record_version(db, "simulator_adjustment_factors", config.id, previous, _model_to_dict(config), str(current_user.id))
+    await log_audit(
+        db,
+        str(current_user.id),
+        action="admin_update",
+        entity_type="simulator_adjustment_factors",
+        entity_id=str(config.id),
+    )
+    await db.commit()
+    await db.refresh(config)
+    return config
+
+
+@router.get("/esg-config", response_model=EsgAdjustmentFactorsOut | None)
+async def get_esg_config(db: AsyncSession = Depends(get_db)):
+    result = await db.execute(select(EsgAdjustmentFactors))
+    return result.scalar_one_or_none()
+
+
+@router.put("/esg-config", response_model=EsgAdjustmentFactorsOut)
+async def update_esg_config(
+    payload: EsgAdjustmentFactorsUpdate,
+    db: AsyncSession = Depends(get_db),
+    current_user=Depends(require_admin),
+):
+    result = await db.execute(select(EsgAdjustmentFactors))
+    config = result.scalar_one_or_none()
+    if not config:
+        config = EsgAdjustmentFactors(
+            trees_equivalent_co2_kg=payload.trees_equivalent_co2_kg or 21.0,
+            km_not_driven_co2_kg=payload.km_not_driven_co2_kg or 0.21,
+        )
+        db.add(config)
+        await db.flush()
+        _record_version(db, "esg_adjustment_factors", config.id, None, _model_to_dict(config), str(current_user.id))
+        await log_audit(
+            db,
+            str(current_user.id),
+            action="admin_create",
+            entity_type="esg_adjustment_factors",
+            entity_id=str(config.id),
+        )
+        await db.commit()
+        await db.refresh(config)
+        return config
+
+    previous = _model_to_dict(config)
+    for key, value in payload.model_dump(exclude_unset=True).items():
+        setattr(config, key, value)
+    await db.flush()
+    _record_version(db, "esg_adjustment_factors", config.id, previous, _model_to_dict(config), str(current_user.id))
+    await log_audit(
+        db,
+        str(current_user.id),
+        action="admin_update",
+        entity_type="esg_adjustment_factors",
+        entity_id=str(config.id),
+    )
+    await db.commit()
+    await db.refresh(config)
+    return config
+
+
+@router.get("/matchmaker-config", response_model=MatchmakerAdjustmentFactorsOut | None)
+async def get_matchmaker_config(db: AsyncSession = Depends(get_db)):
+    result = await db.execute(select(MatchmakerAdjustmentFactors))
+    return result.scalar_one_or_none()
+
+
+@router.put("/matchmaker-config", response_model=MatchmakerAdjustmentFactorsOut)
+async def update_matchmaker_config(
+    payload: MatchmakerAdjustmentFactorsUpdate,
+    db: AsyncSession = Depends(get_db),
+    current_user=Depends(require_admin),
+):
+    result = await db.execute(select(MatchmakerAdjustmentFactors))
+    config = result.scalar_one_or_none()
+    if not config:
+        config = MatchmakerAdjustmentFactors(
+            min_match_score=payload.min_match_score or 70.0,
+        )
+        db.add(config)
+        await db.flush()
+        _record_version(db, "matchmaker_adjustment_factors", config.id, None, _model_to_dict(config), str(current_user.id))
+        await log_audit(
+            db,
+            str(current_user.id),
+            action="admin_create",
+            entity_type="matchmaker_adjustment_factors",
+            entity_id=str(config.id),
+        )
+        await db.commit()
+        await db.refresh(config)
+        return config
+
+    previous = _model_to_dict(config)
+    for key, value in payload.model_dump(exclude_unset=True).items():
+        setattr(config, key, value)
+    await db.flush()
+    _record_version(db, "matchmaker_adjustment_factors", config.id, previous, _model_to_dict(config), str(current_user.id))
+    await log_audit(
+        db,
+        str(current_user.id),
+        action="admin_update",
+        entity_type="matchmaker_adjustment_factors",
         entity_id=str(config.id),
     )
     await db.commit()

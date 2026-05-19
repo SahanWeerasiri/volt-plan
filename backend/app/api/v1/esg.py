@@ -8,6 +8,7 @@ from app.core.dependencies import get_current_user
 from app.db.session import get_db
 from app.models.byd_vehicle import BydVehicle
 from app.models.emission_factor import EmissionFactor
+from app.models.esg_adjustment_factors import EsgAdjustmentFactors
 from app.models.generated_report import GeneratedReport
 from app.models.reference_data_config import ReferenceDataConfig
 from app.models.saved_session import SavedSession
@@ -47,6 +48,10 @@ async def calculate_esg(payload: EsgCalculateRequest, db: AsyncSession = Depends
 	usd_lkr = float(ref_config.usd_lkr_rate) if ref_config else 0
 	vcm_usd = float(ref_config.vcm_price_usd_tonne) if ref_config else 0
 
+	esg_config = await db.scalar(select(EsgAdjustmentFactors))
+	if not esg_config:
+		raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="ESG configuration not found")
+
 	diesel_co2 = calc_diesel_emissions(
 		fleet_size=payload.fleet_size,
 		daily_km=payload.daily_distance_km,
@@ -63,8 +68,8 @@ async def calculate_esg(payload: EsgCalculateRequest, db: AsyncSession = Depends
 		solar_pct=payload.solar_contribution_pct,
 	)
 	saved = calc_co2_savings(diesel_co2, ev_co2)
-	trees = calc_trees_equivalent(saved)
-	km_not_driven = calc_km_not_driven(saved)
+	trees = calc_trees_equivalent(saved, float(esg_config.trees_equivalent_co2_kg))
+	km_not_driven = calc_km_not_driven(saved, float(esg_config.km_not_driven_co2_kg))
 	carbon_value = calc_carbon_credit_value(saved / 1000.0, vcm_usd, usd_lkr)
 
 	return EsgResult(

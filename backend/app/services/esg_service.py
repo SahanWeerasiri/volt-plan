@@ -26,12 +26,12 @@ def calc_co2_savings(diesel_co2: float, ev_co2: float) -> float:
 	return max(diesel_co2 - ev_co2, 0.0)
 
 
-def calc_trees_equivalent(co2_saved_kg: float) -> float:
-	return co2_saved_kg / 21.0
+def calc_trees_equivalent(co2_saved_kg: float, trees_factor: float = 21.0) -> float:
+	return co2_saved_kg / trees_factor
 
 
-def calc_km_not_driven(co2_saved_kg: float) -> float:
-	return co2_saved_kg / 0.21
+def calc_km_not_driven(co2_saved_kg: float, km_factor: float = 0.21) -> float:
+	return co2_saved_kg / km_factor
 
 
 def calc_carbon_credit_value(co2_tonnes: float, vcm_usd: float, usd_lkr: float) -> float:

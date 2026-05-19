@@ -9,6 +9,7 @@ from app.db.session import get_db
 from app.models.byd_vehicle import BydVehicle
 from app.models.charger_spec import ChargerSpec
 from app.models.tariff_table import TariffTable
+from app.models.simulator_config import SimulatorAdjustmentFactors
 from app.models.generated_report import GeneratedReport
 from app.models.saved_session import SavedSession
 from app.schemas.common import ReportOut, SavedSessionOut
@@ -29,6 +30,8 @@ from app.services.simulator_service import (
 	calc_depot_capex,
 	calc_end_soc,
 	calc_min_chargers,
+	calc_monthly_demand_cost,
+	calc_panel_upgrade_cost,
 	get_feasibility_verdict,
 )
 
@@ -52,6 +55,10 @@ async def simulate_route(payload: SimulatorRequest, db: AsyncSession = Depends(g
 	if not tariff:
 		raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Tariff not found")
 
+	sim_config = await db.scalar(select(SimulatorAdjustmentFactors))
+	if not sim_config:
+		raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Simulator configuration not found")
+
 	departure_hour = int(route.departure_time.split(":")[0])
 	elevation_gain = route.elevation_gain_m or 0
 	elevation_loss = route.elevation_loss_m or 0
@@ -65,13 +72,21 @@ async def simulate_route(payload: SimulatorRequest, db: AsyncSession = Depends(g
 		elevation_loss_m=elevation_loss,
 		departure_hour=departure_hour,
 		passenger_count=route.passenger_count,
+		payload_factor_pct=float(sim_config.payload_factor_pct),
+		elevation_kwh_per_m=float(sim_config.elevation_kwh_per_m),
+		ac_load_factor_day=float(sim_config.ac_load_factor_day),
+		ac_load_factor_night=float(sim_config.ac_load_factor_night),
+		urban_factor=float(sim_config.urban_factor),
+		highway_factor=float(sim_config.highway_factor),
+		passenger_factor_pct=float(sim_config.passenger_factor_pct),
+		regen_recovery_factor=float(sim_config.regen_recovery_factor),
 	)
 	total_trip_energy = adjusted_energy * route.trip_frequency_per_day
 	start_soc_pct = depot.target_soc_pct
 	end_soc = calc_end_soc(start_soc_pct, total_trip_energy, float(vehicle.battery_capacity_kwh or 0))
 	verdict, explanation = get_feasibility_verdict(
 		end_soc,
-		0.15,
+		float(sim_config.min_safe_soc_buffer_pct),
 		float(vehicle.base_consumption_kwh_km or 0),
 		float(vehicle.battery_capacity_kwh or 0),
 	)
@@ -96,9 +111,17 @@ async def simulate_route(payload: SimulatorRequest, db: AsyncSession = Depends(g
 	upgrade_kva = calc_demand_upgrade_kva(total_kw, depot.existing_kva)
 	monthly_energy = depot.fleet_size * energy_needed_per_vehicle * depot.working_days_month
 	effective_rate = float(tariff.base_rate_per_kwh) + float(tariff.fuel_adj_surcharge or 0)
+	
+	# Use SimulatorConfig CEB demand charge if available, otherwise fall back to tariff
+	monthly_demand_cost = 0.0
+	if sim_config.ceb_demand_charge_lkr_per_kva:
+		monthly_demand_cost = calc_monthly_demand_cost(total_kw, float(sim_config.ceb_demand_charge_lkr_per_kva))
+	else:
+		monthly_demand_cost = (total_kw / 0.85) * float(tariff.demand_charge_kva or 0)
+	
 	monthly_cost = (
 		monthly_energy * effective_rate
-		+ (total_kw / 0.85) * float(tariff.demand_charge_kva or 0)
+		+ monthly_demand_cost
 		+ float(tariff.fixed_charge_month or 0)
 	)
 	savings = (depot.diesel_equivalent_cost_lkr or 0) - monthly_cost
@@ -115,7 +138,7 @@ async def simulate_route(payload: SimulatorRequest, db: AsyncSession = Depends(g
 		explanation=explanation,
 		start_soc_pct=start_soc_pct,
 		end_soc_pct=max(end_soc * 100, 0),
-		buffer_pct=15,
+		buffer_pct=float(sim_config.min_safe_soc_buffer_pct),
 		energy_breakdown=energy_breakdown,
 		depot_plan=DepotPlan(
 			chargers_needed=chargers_needed,
@@ -148,6 +171,10 @@ async def depot_planner(payload: SimulatorRequest, db: AsyncSession = Depends(ge
 	if not tariff:
 		raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Tariff not found")
 
+	sim_config = await db.scalar(select(SimulatorAdjustmentFactors))
+	if not sim_config:
+		raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Simulator configuration not found")
+
 	departure_hour = int(route.departure_time.split(":")[0])
 	elevation_gain = route.elevation_gain_m or 0
 	elevation_loss = route.elevation_loss_m or 0
@@ -161,13 +188,21 @@ async def depot_planner(payload: SimulatorRequest, db: AsyncSession = Depends(ge
 		elevation_loss_m=elevation_loss,
 		departure_hour=departure_hour,
 		passenger_count=route.passenger_count,
+		payload_factor_pct=float(sim_config.payload_factor_pct),
+		elevation_kwh_per_m=float(sim_config.elevation_kwh_per_m),
+		ac_load_factor_day=float(sim_config.ac_load_factor_day),
+		ac_load_factor_night=float(sim_config.ac_load_factor_night),
+		urban_factor=float(sim_config.urban_factor),
+		highway_factor=float(sim_config.highway_factor),
+		passenger_factor_pct=float(sim_config.passenger_factor_pct),
+		regen_recovery_factor=float(sim_config.regen_recovery_factor),
 	)
 	total_trip_energy = adjusted_energy * route.trip_frequency_per_day
 	start_soc_pct = depot.target_soc_pct
 	end_soc = calc_end_soc(start_soc_pct, total_trip_energy, float(vehicle.battery_capacity_kwh or 0))
 	verdict, explanation = get_feasibility_verdict(
 		end_soc,
-		0.15,
+		float(sim_config.min_safe_soc_buffer_pct),
 		float(vehicle.base_consumption_kwh_km or 0),
 		float(vehicle.battery_capacity_kwh or 0),
 	)
@@ -182,19 +217,34 @@ async def depot_planner(payload: SimulatorRequest, db: AsyncSession = Depends(ge
 		charge_time_hours=charge_time_hours,
 		available_hours=depot.charging_hours_available,
 	)
-	capex = calc_depot_capex(
-		float(charger.unit_cost_lkr or 0),
-		float(charger.civil_works_cost_lkr or 0),
-		float(charger.panel_upgrade_cost_lkr or 0),
-		chargers_needed,
-	)
 	total_kw = chargers_needed * float(charger.power_kw or 0)
 	upgrade_kva = calc_demand_upgrade_kva(total_kw, depot.existing_kva)
+	
+	# Calculate CAPEX: charger costs + panel upgrade cost based on config
+	charger_capex = calc_depot_capex(
+		float(charger.unit_cost_lkr or 0),
+		float(charger.civil_works_cost_lkr or 0),
+		chargers_needed,
+	)
+	# Use SimulatorConfig panel upgrade cost per kVA if available
+	panel_upgrade_capex = 0.0
+	if sim_config.panel_upgrade_cost_lkr_per_kva and upgrade_kva > 0:
+		panel_upgrade_capex = calc_panel_upgrade_cost(upgrade_kva, float(sim_config.panel_upgrade_cost_lkr_per_kva))
+	capex = charger_capex + panel_upgrade_capex
+	
 	monthly_energy = depot.fleet_size * energy_needed_per_vehicle * depot.working_days_month
 	effective_rate = float(tariff.base_rate_per_kwh) + float(tariff.fuel_adj_surcharge or 0)
+	
+	# Use SimulatorConfig CEB demand charge if available, otherwise fall back to tariff
+	monthly_demand_cost = 0.0
+	if sim_config.ceb_demand_charge_lkr_per_kva:
+		monthly_demand_cost = calc_monthly_demand_cost(total_kw, float(sim_config.ceb_demand_charge_lkr_per_kva))
+	else:
+		monthly_demand_cost = (total_kw / 0.85) * float(tariff.demand_charge_kva or 0)
+	
 	monthly_cost = (
 		monthly_energy * effective_rate
-		+ (total_kw / 0.85) * float(tariff.demand_charge_kva or 0)
+		+ monthly_demand_cost
 		+ float(tariff.fixed_charge_month or 0)
 	)
 	savings = (depot.diesel_equivalent_cost_lkr or 0) - monthly_cost
@@ -211,7 +261,7 @@ async def depot_planner(payload: SimulatorRequest, db: AsyncSession = Depends(ge
 		explanation=explanation,
 		start_soc_pct=start_soc_pct,
 		end_soc_pct=max(end_soc * 100, 0),
-		buffer_pct=15,
+		buffer_pct=float(sim_config.min_safe_soc_buffer_pct),
 		energy_breakdown=energy_breakdown,
 		depot_plan=DepotPlan(
 			chargers_needed=chargers_needed,

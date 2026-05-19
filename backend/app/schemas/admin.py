@@ -190,7 +190,6 @@ class ReferenceDataConfigOut(BaseModel):
     diesel_price_lkr: float
     usd_lkr_rate: float
     vcm_price_usd_tonne: float
-    solar_discount_factor: float | None = None
     updated_at: datetime | None = None
     updated_by: UUID | None = None
 
@@ -199,7 +198,64 @@ class ReferenceDataConfigUpdate(BaseModel):
     diesel_price_lkr: float | None = None
     usd_lkr_rate: float | None = None
     vcm_price_usd_tonne: float | None = None
-    solar_discount_factor: float | None = None
+
+
+class SimulatorAdjustmentFactorsOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    payload_factor_pct: float
+    elevation_kwh_per_m: float
+    ac_load_factor_day: float
+    ac_load_factor_night: float
+    urban_factor: float
+    highway_factor: float
+    passenger_factor_pct: float
+    regen_recovery_factor: float
+    min_safe_soc_buffer_pct: float
+    ceb_demand_charge_lkr_per_kva: float | None = None
+    panel_upgrade_cost_lkr_per_kva: float | None = None
+    updated_at: datetime | None = None
+
+
+class SimulatorAdjustmentFactorsUpdate(BaseModel):
+    payload_factor_pct: float | None = None
+    elevation_kwh_per_m: float | None = None
+    ac_load_factor_day: float | None = None
+    ac_load_factor_night: float | None = None
+    urban_factor: float | None = None
+    highway_factor: float | None = None
+    passenger_factor_pct: float | None = None
+    regen_recovery_factor: float | None = None
+    min_safe_soc_buffer_pct: float | None = None
+    ceb_demand_charge_lkr_per_kva: float | None = None
+    panel_upgrade_cost_lkr_per_kva: float | None = None
+
+
+class EsgAdjustmentFactorsOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    trees_equivalent_co2_kg: float
+    km_not_driven_co2_kg: float
+    updated_at: datetime | None = None
+
+
+class EsgAdjustmentFactorsUpdate(BaseModel):
+    trees_equivalent_co2_kg: float | None = None
+    km_not_driven_co2_kg: float | None = None
+
+
+class MatchmakerAdjustmentFactorsOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    min_match_score: float
+    updated_at: datetime | None = None
+
+
+class MatchmakerAdjustmentFactorsUpdate(BaseModel):
+    min_match_score: float | None = None
 
 
 class LeadOut(BaseModel):
