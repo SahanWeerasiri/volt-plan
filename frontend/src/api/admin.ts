@@ -7,6 +7,7 @@ import type {
 	EmissionFactor,
 	FinancingPartner,
 	Lead,
+	MatchmakerConfig,
 	RefDataConfig,
 	SimulatorConfig,
 	TariffTable,
@@ -63,6 +64,10 @@ export const updateSimulatorConfig = (payload: Partial<SimulatorConfig>): Promis
 export const getEsgConfig = (): Promise<EsgConfig | null> => apiRequest("/admin/esg-config");
 export const updateEsgConfig = (payload: Partial<EsgConfig>): Promise<EsgConfig> =>
 	apiRequest("/admin/esg-config", { method: "PUT", body: payload });
+
+export const getMatchmakerConfig = (): Promise<MatchmakerConfig | null> => apiRequest("/admin/matchmaker-config");
+export const updateMatchmakerConfig = (payload: Partial<MatchmakerConfig>): Promise<MatchmakerConfig> =>
+	apiRequest("/admin/matchmaker-config", { method: "PUT", body: payload });
 
 export const listLeads = (): Promise<Lead[]> => apiRequest("/admin/leads");
 export const listAuditLogs = (): Promise<AuditLog[]> => apiRequest("/admin/audit-logs");

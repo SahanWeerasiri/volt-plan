@@ -6,6 +6,7 @@ from app.models.esg_adjustment_factors import EsgAdjustmentFactors
 from app.models.financing_partner import FinancingPartner
 from app.models.generated_report import GeneratedReport
 from app.models.lead import Lead
+from app.models.matchmaker_config import MatchmakerAdjustmentFactors
 from app.models.reference_data_config import ReferenceDataConfig
 from app.models.reference_data_version import ReferenceDataVersion
 from app.models.saved_session import SavedSession
@@ -18,9 +19,11 @@ __all__ = [
 	"BydVehicle",
 	"ChargerSpec",
 	"EmissionFactor",
+	"EsgAdjustmentFactors",
 	"FinancingPartner",
 	"GeneratedReport",
 	"Lead",
+	"MatchmakerAdjustmentFactors",
 	"ReferenceDataConfig",
 	"ReferenceDataVersion",
 	"SavedSession",

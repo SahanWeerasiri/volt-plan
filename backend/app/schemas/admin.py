@@ -246,6 +246,18 @@ class EsgAdjustmentFactorsUpdate(BaseModel):
     km_not_driven_co2_kg: float | None = None
 
 
+class MatchmakerAdjustmentFactorsOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    min_match_score: float
+    updated_at: datetime | None = None
+
+
+class MatchmakerAdjustmentFactorsUpdate(BaseModel):
+    min_match_score: float | None = None
+
+
 class LeadOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 

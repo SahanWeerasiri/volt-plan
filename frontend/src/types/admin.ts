@@ -112,3 +112,9 @@ export type EsgConfig = {
 	km_not_driven_co2_kg: number;
 	updated_at?: string | null;
 };
+
+export type MatchmakerConfig = {
+	id?: string;
+	min_match_score: number;
+	updated_at?: string | null;
+};

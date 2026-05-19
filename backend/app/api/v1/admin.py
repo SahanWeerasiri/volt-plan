@@ -14,6 +14,7 @@ from app.models.emission_factor import EmissionFactor
 from app.models.esg_adjustment_factors import EsgAdjustmentFactors
 from app.models.financing_partner import FinancingPartner
 from app.models.lead import Lead
+from app.models.matchmaker_config import MatchmakerAdjustmentFactors
 from app.models.reference_data_config import ReferenceDataConfig
 from app.models.simulator_config import SimulatorAdjustmentFactors
 from app.models.reference_data_version import ReferenceDataVersion
@@ -36,6 +37,8 @@ from app.schemas.admin import (
     FinancingPartnerCreate,
     FinancingPartnerUpdate,
     LeadOut,
+    MatchmakerAdjustmentFactorsOut,
+    MatchmakerAdjustmentFactorsUpdate,
     ReferenceDataConfigOut,
     ReferenceDataConfigUpdate,
     SimulatorAdjustmentFactorsOut,
@@ -579,6 +582,55 @@ async def update_esg_config(
         str(current_user.id),
         action="admin_update",
         entity_type="esg_adjustment_factors",
+        entity_id=str(config.id),
+    )
+    await db.commit()
+    await db.refresh(config)
+    return config
+
+
+@router.get("/matchmaker-config", response_model=MatchmakerAdjustmentFactorsOut | None)
+async def get_matchmaker_config(db: AsyncSession = Depends(get_db)):
+    result = await db.execute(select(MatchmakerAdjustmentFactors))
+    return result.scalar_one_or_none()
+
+
+@router.put("/matchmaker-config", response_model=MatchmakerAdjustmentFactorsOut)
+async def update_matchmaker_config(
+    payload: MatchmakerAdjustmentFactorsUpdate,
+    db: AsyncSession = Depends(get_db),
+    current_user=Depends(require_admin),
+):
+    result = await db.execute(select(MatchmakerAdjustmentFactors))
+    config = result.scalar_one_or_none()
+    if not config:
+        config = MatchmakerAdjustmentFactors(
+            min_match_score=payload.min_match_score or 70.0,
+        )
+        db.add(config)
+        await db.flush()
+        _record_version(db, "matchmaker_adjustment_factors", config.id, None, _model_to_dict(config), str(current_user.id))
+        await log_audit(
+            db,
+            str(current_user.id),
+            action="admin_create",
+            entity_type="matchmaker_adjustment_factors",
+            entity_id=str(config.id),
+        )
+        await db.commit()
+        await db.refresh(config)
+        return config
+
+    previous = _model_to_dict(config)
+    for key, value in payload.model_dump(exclude_unset=True).items():
+        setattr(config, key, value)
+    await db.flush()
+    _record_version(db, "matchmaker_adjustment_factors", config.id, previous, _model_to_dict(config), str(current_user.id))
+    await log_audit(
+        db,
+        str(current_user.id),
+        action="admin_update",
+        entity_type="matchmaker_adjustment_factors",
         entity_id=str(config.id),
     )
     await db.commit()

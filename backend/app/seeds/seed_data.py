@@ -10,6 +10,7 @@ from app.models.charger_spec import ChargerSpec
 from app.models.emission_factor import EmissionFactor
 from app.models.esg_adjustment_factors import EsgAdjustmentFactors
 from app.models.financing_partner import FinancingPartner
+from app.models.matchmaker_config import MatchmakerAdjustmentFactors
 from app.models.reference_data_config import ReferenceDataConfig
 from app.models.simulator_config import SimulatorAdjustmentFactors
 from app.models.tariff_table import TariffTable
@@ -164,7 +165,11 @@ async def seed_reference_data(db: AsyncSession, admin: User | None) -> None:
         km_not_driven_co2_kg=0.21,
     )
 
-    db.add_all(vehicles + tariffs + emissions + financing + chargers + [ref_config, simulator_config, esg_config])
+    matchmaker_config = MatchmakerAdjustmentFactors(
+        min_match_score=70.0,
+    )
+
+    db.add_all(vehicles + tariffs + emissions + financing + chargers + [ref_config, simulator_config, esg_config, matchmaker_config])
 
 
 async def seed_audit(db: AsyncSession, admin: User | None) -> None:
