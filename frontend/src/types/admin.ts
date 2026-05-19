@@ -90,3 +90,19 @@ export type AuditLog = {
 	entity_id?: string | null;
 	created_at?: string | null;
 };
+
+export type SimulatorConfig = {
+	id?: string;
+	payload_factor_pct: number;
+	elevation_kwh_per_m: number;
+	ac_load_factor_day: number;
+	ac_load_factor_night: number;
+	urban_factor: number;
+	highway_factor: number;
+	passenger_factor_pct: number;
+	regen_recovery_factor: number;
+	min_safe_soc_buffer_pct: number;
+	ceb_demand_charge_lkr_per_kva?: number | null;
+	panel_upgrade_cost_lkr_per_kva?: number | null;
+	updated_at?: string | null;
+};

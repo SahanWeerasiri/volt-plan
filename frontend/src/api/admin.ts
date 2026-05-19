@@ -7,6 +7,7 @@ import type {
 	FinancingPartner,
 	Lead,
 	RefDataConfig,
+	SimulatorConfig,
 	TariffTable,
 } from "../types/admin";
 
@@ -53,6 +54,10 @@ export const deleteCharger = (id: string): Promise<{ status: string }> =>
 export const getRefConfig = (): Promise<RefDataConfig> => apiRequest("/admin/ref-config");
 export const updateRefConfig = (payload: Partial<RefDataConfig>): Promise<RefDataConfig> =>
 	apiRequest("/admin/ref-config", { method: "PUT", body: payload });
+
+export const getSimulatorConfig = (): Promise<SimulatorConfig> => apiRequest("/admin/simulator-config");
+export const updateSimulatorConfig = (payload: Partial<SimulatorConfig>): Promise<SimulatorConfig> =>
+	apiRequest("/admin/simulator-config", { method: "PUT", body: payload });
 
 export const listLeads = (): Promise<Lead[]> => apiRequest("/admin/leads");
 export const listAuditLogs = (): Promise<AuditLog[]> => apiRequest("/admin/audit-logs");

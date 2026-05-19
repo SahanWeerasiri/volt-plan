@@ -10,6 +10,7 @@ from app.models.charger_spec import ChargerSpec
 from app.models.emission_factor import EmissionFactor
 from app.models.financing_partner import FinancingPartner
 from app.models.reference_data_config import ReferenceDataConfig
+from app.models.simulator_config import SimulatorAdjustmentFactors
 from app.models.tariff_table import TariffTable
 from app.models.user import User
 
@@ -146,7 +147,19 @@ async def seed_reference_data(db: AsyncSession, admin: User | None) -> None:
         updated_by=admin.id if admin else None,
     )
 
-    db.add_all(vehicles + tariffs + emissions + financing + chargers + [ref_config])
+    simulator_config = SimulatorAdjustmentFactors(
+        payload_factor_pct=10.0,
+        elevation_kwh_per_m=0.0027,
+        ac_load_factor_day=1.1,
+        ac_load_factor_night=1.05,
+        urban_factor=1.05,
+        highway_factor=1.0,
+        passenger_factor_pct=0.5,
+        regen_recovery_factor=0.65,
+        min_safe_soc_buffer_pct=15.0,
+    )
+
+    db.add_all(vehicles + tariffs + emissions + financing + chargers + [ref_config, simulator_config])
 
 
 async def seed_audit(db: AsyncSession, admin: User | None) -> None:
