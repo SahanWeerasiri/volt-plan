@@ -11,6 +11,7 @@ from app.models.audit_log import AuditLog
 from app.models.byd_vehicle import BydVehicle
 from app.models.charger_spec import ChargerSpec
 from app.models.emission_factor import EmissionFactor
+from app.models.esg_adjustment_factors import EsgAdjustmentFactors
 from app.models.financing_partner import FinancingPartner
 from app.models.lead import Lead
 from app.models.reference_data_config import ReferenceDataConfig
@@ -29,6 +30,8 @@ from app.schemas.admin import (
     EmissionFactorOut,
     EmissionFactorCreate,
     EmissionFactorUpdate,
+    EsgAdjustmentFactorsOut,
+    EsgAdjustmentFactorsUpdate,
     FinancingPartnerOut,
     FinancingPartnerCreate,
     FinancingPartnerUpdate,
@@ -526,6 +529,56 @@ async def update_simulator_config(
         str(current_user.id),
         action="admin_update",
         entity_type="simulator_adjustment_factors",
+        entity_id=str(config.id),
+    )
+    await db.commit()
+    await db.refresh(config)
+    return config
+
+
+@router.get("/esg-config", response_model=EsgAdjustmentFactorsOut | None)
+async def get_esg_config(db: AsyncSession = Depends(get_db)):
+    result = await db.execute(select(EsgAdjustmentFactors))
+    return result.scalar_one_or_none()
+
+
+@router.put("/esg-config", response_model=EsgAdjustmentFactorsOut)
+async def update_esg_config(
+    payload: EsgAdjustmentFactorsUpdate,
+    db: AsyncSession = Depends(get_db),
+    current_user=Depends(require_admin),
+):
+    result = await db.execute(select(EsgAdjustmentFactors))
+    config = result.scalar_one_or_none()
+    if not config:
+        config = EsgAdjustmentFactors(
+            trees_equivalent_co2_kg=payload.trees_equivalent_co2_kg or 21.0,
+            km_not_driven_co2_kg=payload.km_not_driven_co2_kg or 0.21,
+        )
+        db.add(config)
+        await db.flush()
+        _record_version(db, "esg_adjustment_factors", config.id, None, _model_to_dict(config), str(current_user.id))
+        await log_audit(
+            db,
+            str(current_user.id),
+            action="admin_create",
+            entity_type="esg_adjustment_factors",
+            entity_id=str(config.id),
+        )
+        await db.commit()
+        await db.refresh(config)
+        return config
+
+    previous = _model_to_dict(config)
+    for key, value in payload.model_dump(exclude_unset=True).items():
+        setattr(config, key, value)
+    await db.flush()
+    _record_version(db, "esg_adjustment_factors", config.id, previous, _model_to_dict(config), str(current_user.id))
+    await log_audit(
+        db,
+        str(current_user.id),
+        action="admin_update",
+        entity_type="esg_adjustment_factors",
         entity_id=str(config.id),
     )
     await db.commit()

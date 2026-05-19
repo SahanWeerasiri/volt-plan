@@ -2,6 +2,7 @@ from app.models.audit_log import AuditLog
 from app.models.byd_vehicle import BydVehicle
 from app.models.charger_spec import ChargerSpec
 from app.models.emission_factor import EmissionFactor
+from app.models.esg_adjustment_factors import EsgAdjustmentFactors
 from app.models.financing_partner import FinancingPartner
 from app.models.generated_report import GeneratedReport
 from app.models.lead import Lead

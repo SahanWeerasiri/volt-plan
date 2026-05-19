@@ -12,6 +12,7 @@ import { FinancingPartnerPage } from "./FinancingPartnerPage";
 import { ChargerSpecPage } from "./ChargerSpecPage";
 import { RefDataConfigPage } from "./RefDataConfigPage";
 import { SimulatorConfigPage } from "./SimulatorConfigPage";
+import { EsgConfigPage } from "./EsgConfigPage";
 
 export const AdminLayout = () => {
 	const [leads, setLeads] = useState<Lead[]>([]);
@@ -69,6 +70,7 @@ export const AdminLayout = () => {
 					<TabsTrigger value="chargers">Chargers</TabsTrigger>
 					<TabsTrigger value="reference">Reference</TabsTrigger>
 					<TabsTrigger value="simulator">Simulator</TabsTrigger>
+					<TabsTrigger value="esg">ESG</TabsTrigger>
 					<TabsTrigger value="leads">Leads</TabsTrigger>
 					<TabsTrigger value="audit">Audit Logs</TabsTrigger>
 				</TabsList>
@@ -80,6 +82,7 @@ export const AdminLayout = () => {
 				<TabsContent value="chargers"><ChargerSpecPage /></TabsContent>
 				<TabsContent value="reference"><RefDataConfigPage /></TabsContent>
 				<TabsContent value="simulator"><SimulatorConfigPage /></TabsContent>
+				<TabsContent value="esg"><EsgConfigPage /></TabsContent>
 
 				<TabsContent value="leads">
 					<Card className="shadow-soft">

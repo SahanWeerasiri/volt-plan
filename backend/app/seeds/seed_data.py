@@ -8,6 +8,7 @@ from app.models.audit_log import AuditLog
 from app.models.byd_vehicle import BydVehicle
 from app.models.charger_spec import ChargerSpec
 from app.models.emission_factor import EmissionFactor
+from app.models.esg_adjustment_factors import EsgAdjustmentFactors
 from app.models.financing_partner import FinancingPartner
 from app.models.reference_data_config import ReferenceDataConfig
 from app.models.simulator_config import SimulatorAdjustmentFactors
@@ -143,7 +144,6 @@ async def seed_reference_data(db: AsyncSession, admin: User | None) -> None:
         diesel_price_lkr=380,
         usd_lkr_rate=325,
         vcm_price_usd_tonne=12,
-        solar_discount_factor=0.0,
         updated_by=admin.id if admin else None,
     )
 
@@ -159,7 +159,12 @@ async def seed_reference_data(db: AsyncSession, admin: User | None) -> None:
         min_safe_soc_buffer_pct=15.0,
     )
 
-    db.add_all(vehicles + tariffs + emissions + financing + chargers + [ref_config, simulator_config])
+    esg_config = EsgAdjustmentFactors(
+        trees_equivalent_co2_kg=21.0,
+        km_not_driven_co2_kg=0.21,
+    )
+
+    db.add_all(vehicles + tariffs + emissions + financing + chargers + [ref_config, simulator_config, esg_config])
 
 
 async def seed_audit(db: AsyncSession, admin: User | None) -> None:

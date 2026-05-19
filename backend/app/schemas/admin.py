@@ -190,7 +190,6 @@ class ReferenceDataConfigOut(BaseModel):
     diesel_price_lkr: float
     usd_lkr_rate: float
     vcm_price_usd_tonne: float
-    solar_discount_factor: float | None = None
     updated_at: datetime | None = None
     updated_by: UUID | None = None
 
@@ -199,7 +198,6 @@ class ReferenceDataConfigUpdate(BaseModel):
     diesel_price_lkr: float | None = None
     usd_lkr_rate: float | None = None
     vcm_price_usd_tonne: float | None = None
-    solar_discount_factor: float | None = None
 
 
 class SimulatorAdjustmentFactorsOut(BaseModel):
@@ -232,6 +230,20 @@ class SimulatorAdjustmentFactorsUpdate(BaseModel):
     min_safe_soc_buffer_pct: float | None = None
     ceb_demand_charge_lkr_per_kva: float | None = None
     panel_upgrade_cost_lkr_per_kva: float | None = None
+
+
+class EsgAdjustmentFactorsOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    trees_equivalent_co2_kg: float
+    km_not_driven_co2_kg: float
+    updated_at: datetime | None = None
+
+
+class EsgAdjustmentFactorsUpdate(BaseModel):
+    trees_equivalent_co2_kg: float | None = None
+    km_not_driven_co2_kg: float | None = None
 
 
 class LeadOut(BaseModel):

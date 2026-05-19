@@ -3,6 +3,7 @@ import type {
 	AuditLog,
 	BYDVehicle,
 	ChargerSpec,
+	EsgConfig,
 	EmissionFactor,
 	FinancingPartner,
 	Lead,
@@ -58,6 +59,10 @@ export const updateRefConfig = (payload: Partial<RefDataConfig>): Promise<RefDat
 export const getSimulatorConfig = (): Promise<SimulatorConfig> => apiRequest("/admin/simulator-config");
 export const updateSimulatorConfig = (payload: Partial<SimulatorConfig>): Promise<SimulatorConfig> =>
 	apiRequest("/admin/simulator-config", { method: "PUT", body: payload });
+
+export const getEsgConfig = (): Promise<EsgConfig | null> => apiRequest("/admin/esg-config");
+export const updateEsgConfig = (payload: Partial<EsgConfig>): Promise<EsgConfig> =>
+	apiRequest("/admin/esg-config", { method: "PUT", body: payload });
 
 export const listLeads = (): Promise<Lead[]> => apiRequest("/admin/leads");
 export const listAuditLogs = (): Promise<AuditLog[]> => apiRequest("/admin/audit-logs");
