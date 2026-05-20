@@ -8,7 +8,14 @@ from app.core.security import verify_asgardio_token
 from app.core.dependencies import get_current_user
 from app.db.session import get_db
 from app.models.user import User
-from app.schemas.auth import AuthResponse, SyncUserRequest, UserOut, VerifyTokenResponse, LogoutResponse
+from app.schemas.auth import (
+    AuthResponse,
+    LogoutResponse,
+    SyncUserRequest,
+    UserOut,
+    UserProfileUpdateRequest,
+    VerifyTokenResponse,
+)
 from app.services.google_drive_service import has_google_drive_credentials
 
 router = APIRouter()
@@ -33,6 +40,48 @@ def _extract_role(claims: dict, default: str = "corporate_client") -> str:
             return "corporate_client"
 
     return default
+
+
+def _normalize_profile_value(value: str | None, field_name: str) -> str | None:
+    if value is None:
+        return None
+
+    normalized_value = value.strip()
+    if not normalized_value:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"{field_name} cannot be empty",
+        )
+
+    return normalized_value
+
+
+@router.get("/me", response_model=UserOut)
+async def get_profile(current_user: User = Depends(get_current_user)):
+    return UserOut.model_validate(current_user)
+
+
+@router.patch("/me", response_model=UserOut)
+async def update_profile(
+    payload: UserProfileUpdateRequest,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    updates = {
+        "company_name": _normalize_profile_value(payload.company_name, "company_name"),
+        "sector": _normalize_profile_value(payload.sector, "sector"),
+        "contact_name": _normalize_profile_value(payload.contact_name, "contact_name"),
+        "phone": _normalize_profile_value(payload.phone, "phone"),
+    }
+
+    for field_name, value in updates.items():
+        if value is not None:
+            setattr(current_user, field_name, value)
+
+    await db.commit()
+    await db.refresh(current_user)
+
+    return UserOut.model_validate(current_user)
 
 
 @router.post("/sync-user", response_model=AuthResponse)

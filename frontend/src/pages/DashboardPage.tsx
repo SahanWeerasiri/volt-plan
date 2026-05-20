@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { listSessions, listReports } from "../api/dashboard";
 import type { SavedSession } from "../types/common";
 import type { ReportRecord } from "../types/common";
@@ -9,8 +9,10 @@ import { Button } from "../components/ui/Button";
 import { Badge } from "../components/ui/Badge";
 import { formatDate } from "../utils/formatters";
 import { Link } from "react-router-dom";
+import { useAuthStore } from "../store/authStore";
 
 export const DashboardPage = () => {
+	const { user } = useAuthStore();
 	const [sessions, setSessions] = useState<SavedSession[]>([]);
 	const [reports, setReports] = useState<ReportRecord[]>([]);
 	const [loading, setLoading] = useState(true);
@@ -30,6 +32,26 @@ export const DashboardPage = () => {
 			matchmaker: "Matchmaker",
 		};
 		return labels[module] || module;
+	};
+
+	const getSessionOwnerLabel = (session: SavedSession) => {
+		if (!session.ownerCompanyName) {
+			return null;
+		}
+
+		if (session.ownerUserId && session.ownerUserId === user?.id) {
+			return "My session";
+		}
+
+		if (session.isAssignedClientSession) {
+			return `Client: ${session.ownerCompanyName}`;
+		}
+
+		if (user?.role === "admin") {
+			return `${session.ownerCompanyName} · ${session.ownerRole || "user"}`;
+		}
+
+		return session.ownerCompanyName;
 	};
 
 	const getModuleLink = (module: string, sessionId: string) => {
@@ -54,6 +76,11 @@ export const DashboardPage = () => {
 		return type === "esg" ? "default" : "secondary";
 	};
 
+	const assignedClientSessions = useMemo(
+		() => sessions.filter((session) => session.isAssignedClientSession),
+		[sessions]
+	);
+
 	return (
 		<div className="space-y-6">
 			<PageHeader
@@ -71,6 +98,27 @@ export const DashboardPage = () => {
 				<MetricCard label="Total Reports" value={String(reports.length)} />
 				<MetricCard label="Status" value={loading ? "Loading..." : "Ready"} />
 			</div>
+
+			{user?.role === "sales_rep" ? (
+				<Card className="shadow-soft border-primary/20 bg-primary/5">
+					<CardHeader>
+						<CardTitle>Sales Rep View</CardTitle>
+					</CardHeader>
+					<CardContent className="flex flex-wrap items-center justify-between gap-3">
+						<div>
+							<p className="text-sm text-foreground">
+								You can review your own sessions and assigned client sessions here.
+							</p>
+							<p className="text-xs text-muted-foreground">
+								Assigned client sessions: {assignedClientSessions.length}
+							</p>
+						</div>
+						<Button asChild variant="outline">
+							<Link to="/sales-rep/leads">Open My Leads</Link>
+						</Button>
+					</CardContent>
+				</Card>
+			) : null}
 
 			<div className="grid gap-6 lg:grid-cols-2">
 				<Card className="shadow-soft">
@@ -96,6 +144,9 @@ export const DashboardPage = () => {
 												{session.sessionName || "Untitled"}
 											</p>
 											<p className="text-xs text-muted-foreground">{getModuleLabel(session.module)}</p>
+											{getSessionOwnerLabel(session) ? (
+												<p className="text-xs text-muted-foreground">{getSessionOwnerLabel(session)}</p>
+											) : null}
 										</div>
 										<Button
 											asChild
@@ -107,6 +158,11 @@ export const DashboardPage = () => {
 												Load
 											</Link>
 										</Button>
+										{session.isAssignedClientSession ? (
+											<Badge variant="secondary" className="ml-2 whitespace-nowrap">
+												Assigned client
+											</Badge>
+										) : null}
 									</div>
 								))}
 							</div>

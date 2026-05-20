@@ -7,9 +7,11 @@ import {
 	FileText,
 	Leaf,
 	MapPin,
+	UserCircle,
 	Target,
 	Users,
 	Settings,
+	ClipboardList,
 } from "lucide-react";
 import { cn } from "../../utils/cn";
 
@@ -22,6 +24,7 @@ const navLinks = [
 	{ to: "/modules/simulator", label: "Route Simulator", icon: MapPin },
 	{ to: "/modules/esg", label: "ESG Reporter", icon: Leaf },
 	{ to: "/modules/matchmaker", label: "Fleet Matchmaker", icon: Users },
+	{ to: "/profile", label: "Profile", icon: UserCircle },
 	{ to: "/reports", label: "Reports", icon: FileText },
 ];
 
@@ -32,7 +35,7 @@ export const SideNav = () => {
 		<aside className="w-64 border-r bg-background px-4 py-6">
 			<div className="mb-6 rounded-xl bg-secondary p-4 text-sm">
 				<p className="text-xs uppercase text-muted-foreground">Account</p>
-				<p className="mt-1 font-semibold text-foreground">{user?.companyName}</p>
+				<p className="mt-1 font-semibold text-foreground">{user?.company_name}</p>
 				<p className="text-xs text-muted-foreground">{user?.email}</p>
 			</div>
 
@@ -58,6 +61,28 @@ export const SideNav = () => {
 					);
 				})}
 			</nav>
+
+			{user?.role === "sales_rep" ? (
+				<div className="mt-8">
+					<p className="mb-2 text-xs font-semibold uppercase text-muted-foreground">
+						Sales Rep
+					</p>
+					<NavLink
+						to="/sales-rep/leads"
+						className={({ isActive }) =>
+							cn(
+								baseLink,
+								isActive
+									? "bg-primary text-primary-foreground shadow-soft"
+									: "text-muted-foreground hover:bg-muted hover:text-foreground"
+							)
+						}
+					>
+						<ClipboardList className="h-4 w-4" />
+						My Leads
+					</NavLink>
+				</div>
+			) : null}
 
 			{user?.role === "admin" ? (
 				<div className="mt-8">

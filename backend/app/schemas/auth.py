@@ -1,7 +1,7 @@
 from datetime import datetime
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, EmailStr, field_serializer
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_serializer
 
 
 class UserOut(BaseModel):
@@ -34,6 +34,13 @@ class SyncUserRequest(BaseModel):
     sector: str | None = None
     contact_name: str | None = None
     phone: str | None = None
+
+
+class UserProfileUpdateRequest(BaseModel):
+    company_name: str | None = Field(default=None, min_length=1, max_length=255)
+    sector: str | None = Field(default=None, min_length=1, max_length=100)
+    contact_name: str | None = Field(default=None, min_length=1, max_length=255)
+    phone: str | None = Field(default=None, min_length=1, max_length=50)
 
 
 class AuthResponse(BaseModel):

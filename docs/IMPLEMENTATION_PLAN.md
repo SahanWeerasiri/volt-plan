@@ -176,15 +176,14 @@ audit_logs
 ```sql
 CREATE TABLE users (
     id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    asgardio_user_id UUID UNIQUE NOT NULL,       -- synced from Asgardio `sub`
     email           VARCHAR(255) UNIQUE NOT NULL,
-    password_hash   VARCHAR(255) NOT NULL,       -- bcrypt
     company_name    VARCHAR(255) NOT NULL,
     sector          VARCHAR(100),                -- logistics, tourism, fmcg, construction
     contact_name    VARCHAR(255),
     phone           VARCHAR(50),
     role            VARCHAR(50) NOT NULL,        -- corporate_client | sales_rep | admin
-    is_verified     BOOLEAN DEFAULT FALSE,
-    totp_secret     VARCHAR(255),               -- 2FA (admin only)
+    is_verified     BOOLEAN DEFAULT TRUE,        -- handled by Asgardio
     assigned_rep_id UUID REFERENCES users(id),  -- for corporate clients
     created_at      TIMESTAMPTZ DEFAULT now(),
     updated_at      TIMESTAMPTZ DEFAULT now()
@@ -977,14 +976,13 @@ explanation = " ".join(reasons)
 ### 8.1 Authentication & Registration (FR-P-01)
 
 **Registration flow:**
-1. User submits: email, password, company name, sector, contact name, phone
-2. Backend creates user with `is_verified = false`, sends verification email (token = JWT with 24hr expiry)
-3. User clicks link → `GET /verify-email?token=...` → backend sets `is_verified = true`
-4. Login: `POST /auth/login` → returns JWT access token (15 min) + refresh token (7 days, httpOnly cookie)
-5. Access token stored in memory (not localStorage) to prevent XSS
+1. User signs in through Asgardio SSO.
+2. Backend verifies the Asgardio token and syncs the user profile into the local database.
+3. Backend stores the Asgardio `sub` as `asgardio_user_id`, along with the role claim and profile details.
+4. Users default to `corporate_client` unless Asgardio issues a different role.
+5. The frontend stores the Asgardio token in session storage for API requests.
 
-**Password hashing:** `bcrypt` with cost factor 12.  
-**2FA (admin only):** TOTP using `pyotp` library. QR code setup on first admin login.
+**Authentication and MFA:** handled by Asgardio. The platform does not implement a separate local login, email verification, or TOTP flow.
 
 ### 8.2 Session Management (FR-P-02)
 
@@ -1006,9 +1004,11 @@ This ensures any report can be reproduced or challenged by referencing the exact
 
 When a user clicks **Enquire with JKH** in the Matchmaker:
 1. `POST /api/v1/leads` creates a `leads` record
-2. Backend looks up `user.assigned_rep_id`
-3. Sends email notification to the assigned JKH sales rep (via SMTP / SendGrid)
-4. Admin can reassign leads from the admin panel
+2. Backend first looks up `user.assigned_rep_id`
+3. If the client already has a rep, the lead is routed there immediately
+4. If the client has no assigned rep, the backend assigns the lead using round-robin rotation across active JKH sales representatives
+5. Sends email notification to the assigned JKH sales rep (via SMTP / SendGrid)
+6. Admin can reassign leads from the admin panel
 
 ---
 
@@ -1028,8 +1028,8 @@ When a user clicks **Enquire with JKH** in the Matchmaker:
 |---|---|
 | HTTPS/TLS 1.2+ | Enforced at edge/load-balancer level (CDN or reverse proxy). HSTS header set. |
 | bcrypt password hashing | `passlib[bcrypt]` Python library, cost factor 12. |
-| RBAC | FastAPI dependency `get_current_user` checks role on every protected endpoint. Three roles: `corporate_client`, `sales_rep`, `admin`. |
-| Admin 2FA | TOTP with `pyotp`. Admin login flow: password → TOTP code → JWT issued. QR provisioning on first login. |
+| RBAC | FastAPI dependency `get_current_user` checks role on every protected endpoint. Three roles: `corporate_client`, `sales_rep`, `admin`. Role claims are synced from Asgardio. |
+| Admin MFA | Managed by Asgardio. The platform only consumes the authenticated admin session and role claim. |
 | Data isolation | All DB queries filter by `user_id`. ORM-level enforcement. No raw SQL with user-controlled input. |
 
 ### 9.3 Reliability & Availability (NFR-09 to NFR-10)
@@ -1129,7 +1129,7 @@ class ExchangeRateService:
 
 ## 11. Admin Panel
 
-The admin panel is a separate set of protected routes (`/admin/*`) accessible only to users with `role = admin`, enforced both at the API level (RBAC middleware) and the frontend router level.
+The admin panel is a separate set of protected routes (`/admin/*`) accessible only to users with `role = admin` from Asgardio, enforced both at the API level (RBAC middleware) and the frontend router level.
 
 ### 11.1 Admin Sections
 
@@ -1141,13 +1141,18 @@ The admin panel is a separate set of protected routes (`/admin/*`) accessible on
 | **Financing Partners** | Add / edit financing partners and their rates. |
 | **Charger Specifications** | Add / edit charger types and costs. |
 | **Reference Config** | Edit diesel price, VCM price, exchange rate, minimum match score threshold, SoC buffer, discount rate. All changes logged to `reference_data_versions`. |
-| **User Management** | List users, view role, assign sales reps to corporate clients, deactivate accounts. |
 | **Lead Management** | View all leads, reassign to different sales reps, update status. |
 | **Audit Logs** | Read-only table view of all audit log entries. Filterable by user, action, date range. |
 
+### 11.1.1 Lead Assignment Rule
+
+- New leads use the client's assigned rep when one exists
+- If the client has no assigned rep, the backend selects the next sales rep in round-robin order from the database
+- Admin can still reassign any lead after creation
+
 ### 11.2 Admin Access Control
 
-- Admin routes require `role = admin` + valid 2FA session claim in JWT
+- Admin routes require `role = admin` + valid Asgardio-authenticated session claim in JWT
 - Every admin write action is logged to `audit_logs` with `action = "admin_update"`, `entity_type` = table name, `entity_id` = record ID, `previous_value` + `new_value` in JSONB
 
 ---
@@ -1156,7 +1161,7 @@ The admin panel is a separate set of protected routes (`/admin/*`) accessible on
 
 ### Tool Rationale
 
-- **Asgardio (OIDC)**: Enterprise-ready identity provider simplifies SSO, RBAC and MFA enforcement without building an internal auth system.
+- **Asgardio (OIDC)**: Enterprise-ready identity provider simplifies SSO, RBAC and MFA without building an internal auth system.
 - **Redis**: In-memory caching for external API results and session data to meet performance NFRs and reduce upstream load.
 - **Alembic**: Database migration tool to manage schema evolution across environments with repeatable, versioned migrations.
 - **Google Drive**: Chosen for initial deployments as a zero-infrastructure storage backend for generated PDFs — easy shareable links, minimal ops and low friction for POC/early users. Optional S3-compatible storage remains a valid alternative for mature deployments.

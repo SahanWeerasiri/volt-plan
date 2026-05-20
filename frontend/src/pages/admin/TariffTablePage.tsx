@@ -1,11 +1,26 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Button } from "../../components/ui/Button";
 import { Card, CardContent, CardHeader, CardTitle } from "../../components/ui/Card";
 import { Input } from "../../components/ui/Input";
+import { Label } from "../../components/ui/label";
 import { createTariff, deleteTariff, listTariffs, updateTariff } from "../../api/admin";
 import type { TariffTable } from "../../types/admin";
 
 const toNumber = (value: string) => (value === "" ? null : Number(value));
+
+type FieldProps = {
+	label: string;
+	description: string;
+	children: ReactNode;
+};
+
+const Field = ({ label, description, children }: FieldProps) => (
+	<div className="space-y-1.5">
+		<Label className="text-sm font-medium text-foreground">{label}</Label>
+		{children}
+		<p className="text-xs text-muted-foreground">{description}</p>
+	</div>
+);
 
 const initialForm = {
 	tariff_category: "",
@@ -76,14 +91,28 @@ export const TariffTablePage = () => {
 					<CardTitle>Tariff tables</CardTitle>
 				</CardHeader>
 				<CardContent className="space-y-4">
-					<div className="grid gap-3 md:grid-cols-3">
-						<Input placeholder="Category" value={form.tariff_category} onChange={(event) => setForm({ ...form, tariff_category: event.target.value })} />
-						<Input placeholder="Base rate per kWh" value={form.base_rate_per_kwh} onChange={(event) => setForm({ ...form, base_rate_per_kwh: event.target.value })} />
-						<Input placeholder="Demand charge per kVA" value={form.demand_charge_kva} onChange={(event) => setForm({ ...form, demand_charge_kva: event.target.value })} />
-						<Input placeholder="Fuel adj surcharge" value={form.fuel_adj_surcharge} onChange={(event) => setForm({ ...form, fuel_adj_surcharge: event.target.value })} />
-						<Input placeholder="Fixed charge" value={form.fixed_charge_month} onChange={(event) => setForm({ ...form, fixed_charge_month: event.target.value })} />
-						<Input type="date" value={form.effective_from} onChange={(event) => setForm({ ...form, effective_from: event.target.value })} />
-						<Input placeholder="Source ref" value={form.source_ref} onChange={(event) => setForm({ ...form, source_ref: event.target.value })} />
+					<div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+						<Field label="Category" description="Tariff grouping used to separate customer or site price plans.">
+							<Input placeholder="e.g. Commercial" value={form.tariff_category} onChange={(event) => setForm({ ...form, tariff_category: event.target.value })} />
+						</Field>
+						<Field label="Base rate per kWh" description="Primary electricity charge used in all tariff calculations.">
+							<Input placeholder="e.g. 52.00" value={form.base_rate_per_kwh} onChange={(event) => setForm({ ...form, base_rate_per_kwh: event.target.value })} />
+						</Field>
+						<Field label="Demand charge per kVA" description="Additional charge applied for peak demand capacity.">
+							<Input placeholder="e.g. 800" value={form.demand_charge_kva} onChange={(event) => setForm({ ...form, demand_charge_kva: event.target.value })} />
+						</Field>
+						<Field label="Fuel adj surcharge" description="Optional fuel adjustment amount used when tariff escalation applies.">
+							<Input placeholder="e.g. 2.50" value={form.fuel_adj_surcharge} onChange={(event) => setForm({ ...form, fuel_adj_surcharge: event.target.value })} />
+						</Field>
+						<Field label="Fixed charge" description="Monthly fixed charge applied regardless of electricity usage.">
+							<Input placeholder="e.g. 1200" value={form.fixed_charge_month} onChange={(event) => setForm({ ...form, fixed_charge_month: event.target.value })} />
+						</Field>
+						<Field label="Effective from" description="Start date from which this tariff should be treated as active.">
+							<Input type="date" value={form.effective_from} onChange={(event) => setForm({ ...form, effective_from: event.target.value })} />
+						</Field>
+						<Field label="Source ref" description="Reference note or document ID for the tariff source.">
+							<Input placeholder="e.g. CEB notice 2026-01" value={form.source_ref} onChange={(event) => setForm({ ...form, source_ref: event.target.value })} />
+						</Field>
 						<div className="flex items-center gap-2 md:col-span-3">
 							<Button onClick={submit}>{editingId ? "Save tariff" : "Add tariff"}</Button>
 							{editingId ? <Button variant="outline" onClick={resetForm}>Cancel</Button> : null}

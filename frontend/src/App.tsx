@@ -6,6 +6,8 @@ import { CallbackPage } from "./pages/CallbackPage";
 import { VerifyEmailPage } from "./pages/VerifyEmailPage";
 import { DashboardPage } from "./pages/DashboardPage";
 import { ReportsPage } from "./pages/ReportsPage";
+import { ProfilePage } from "./pages/ProfilePage";
+import { SalesRepLeadsPage } from "./pages/SalesRepLeadsPage";
 import { TCOPage } from "./modules/tco/TCOPage";
 import { SimulatorPage } from "./modules/simulator/SimulatorPage";
 import { ESGPage } from "./modules/esg/ESGPage";
@@ -26,6 +28,8 @@ export default function App() {
           <Route path="/modules/simulator" element={<SimulatorPage />} />
           <Route path="/modules/esg" element={<ESGPage />} />
           <Route path="/modules/matchmaker" element={<MatchmakerPage />} />
+          <Route path="/profile" element={<ProfilePage />} />
+          <Route path="/sales-rep/leads" element={<SalesRepLeadsPage />} />
           <Route path="/reports" element={<ReportsPage />} />
           <Route element={<ProtectedRoute requiredRole="admin" />}>
             <Route path="/admin/*" element={<AdminLayout />} />

@@ -1,10 +1,12 @@
-import { useEffect, useState } from "react";
-import { listAuditLogs, listLeads } from "../../api/admin";
-import type { AuditLog, Lead } from "../../types/admin";
+import { useEffect, useMemo, useState } from "react";
+import { listAdminUsers, listAuditLogs, listLeads, reassignLead } from "../../api/admin";
+import type { AdminUser, AuditLog, Lead } from "../../types/admin";
 import { PageHeader } from "../../components/layout/PageHeader";
 import { Card, CardContent, CardHeader, CardTitle } from "../../components/ui/Card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../../components/ui/tabs";
 import { Badge } from "../../components/ui/Badge";
+import { Button } from "../../components/ui/Button";
+import { Label } from "../../components/ui/label";
 import { VehicleDBPage } from "./VehicleDBPage";
 import { TariffTablePage } from "./TariffTablePage";
 import { EmissionFactorPage } from "./EmissionFactorPage";
@@ -18,13 +20,42 @@ import { MatchmakerConfigPage } from "./MatchmakerConfigPage";
 export const AdminLayout = () => {
 	const [leads, setLeads] = useState<Lead[]>([]);
 	const [auditLogs, setAuditLogs] = useState<AuditLog[]>([]);
+	const [adminUsers, setAdminUsers] = useState<AdminUser[]>([]);
+	const [selectedRepByLead, setSelectedRepByLead] = useState<Record<string, string>>({});
+	const [savingLeadId, setSavingLeadId] = useState<string | null>(null);
+	const [leadMessage, setLeadMessage] = useState<string | null>(null);
 
 	useEffect(() => {
-		Promise.all([listLeads(), listAuditLogs()]).then(([leadData, auditData]) => {
+		Promise.all([listLeads(), listAuditLogs(), listAdminUsers()]).then(([leadData, auditData, userData]) => {
 			setLeads(leadData);
 			setAuditLogs(auditData);
+			setAdminUsers(userData);
+			setSelectedRepByLead(Object.fromEntries(leadData.map((lead) => [lead.id, lead.assigned_rep_id ?? ""])));
 		});
 	}, []);
+
+	const salesReps = useMemo(
+		() => adminUsers.filter((user) => user.role === "sales_rep"),
+		[adminUsers]
+	);
+
+	const handleReassignLead = async (leadId: string) => {
+		setSavingLeadId(leadId);
+		setLeadMessage(null);
+		try {
+			const updatedLead = await reassignLead(leadId, selectedRepByLead[leadId] || null);
+			setLeads((current) => current.map((lead) => (lead.id === leadId ? updatedLead : lead)));
+			setSelectedRepByLead((current) => ({
+				...current,
+				[leadId]: updatedLead.assigned_rep_id ?? "",
+			}));
+			setLeadMessage("Lead reassigned successfully.");
+		} catch (error) {
+			setLeadMessage(error instanceof Error ? error.message : "Failed to reassign lead");
+		} finally {
+			setSavingLeadId(null);
+		}
+	};
 
 	return (
 		<div className="space-y-6">
@@ -93,13 +124,45 @@ export const AdminLayout = () => {
 							<CardTitle>Lead management</CardTitle>
 						</CardHeader>
 						<CardContent className="space-y-3">
+							{leadMessage ? <p className="text-sm text-muted-foreground">{leadMessage}</p> : null}
 							{leads.map((lead) => (
-								<div key={lead.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-background px-4 py-3">
-									<div>
-										<p className="font-semibold text-foreground">Lead {lead.id}</p>
-										<p className="text-xs text-muted-foreground">Vehicle {lead.vehicle_id ?? "-"} · Status {lead.status ?? "-"}</p>
+								<div key={lead.id} className="space-y-3 rounded-lg border bg-background px-4 py-3">
+									<div className="flex flex-wrap items-center justify-between gap-3">
+										<div>
+											<p className="font-semibold text-foreground">Lead {lead.id}</p>
+											<p className="text-xs text-muted-foreground">Vehicle {lead.vehicle_id ?? "-"} · Status {lead.status ?? "-"}</p>
+										</div>
+										<Badge variant="secondary">Rep {lead.assigned_rep_id ?? "unassigned"}</Badge>
 									</div>
-									<Badge variant="secondary">Rep {lead.assigned_rep_id ?? "unassigned"}</Badge>
+									<div className="grid gap-3 md:grid-cols-[1fr_auto] md:items-end">
+										<div className="space-y-2">
+											<Label htmlFor={`rep-${lead.id}`}>Assign sales rep</Label>
+											<select
+												id={`rep-${lead.id}`}
+												className="h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+												value={selectedRepByLead[lead.id] ?? ""}
+												onChange={(event) =>
+													setSelectedRepByLead((current) => ({
+														...current,
+														[lead.id]: event.target.value,
+													}))
+												}
+											>
+												<option value="">Unassigned</option>
+												{salesReps.map((rep) => (
+													<option key={rep.id} value={rep.id}>
+														{rep.company_name} · {rep.email}
+													</option>
+												))}
+											</select>
+										</div>
+										<Button
+											onClick={() => handleReassignLead(lead.id)}
+											disabled={savingLeadId === lead.id}
+										>
+											{savingLeadId === lead.id ? "Saving..." : "Save assignment"}
+										</Button>
+									</div>
 								</div>
 							))}
 							{leads.length === 0 ? <p className="text-sm text-muted-foreground">No leads yet.</p> : null}

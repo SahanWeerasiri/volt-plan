@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Button } from "../../components/ui/Button";
 import { Card, CardContent, CardHeader, CardTitle } from "../../components/ui/Card";
 import { Input } from "../../components/ui/Input";
+import { Label } from "../../components/ui/label";
 import {
 	Select,
 	SelectContent,
@@ -14,6 +15,20 @@ import type { BYDVehicle } from "../../types/admin";
 
 const toNumber = (value: string) => (value === "" ? null : Number(value));
 const toInt = (value: string) => (value === "" ? null : Number.parseInt(value, 10));
+
+type FieldProps = {
+	label: string;
+	description: string;
+	children: ReactNode;
+};
+
+const Field = ({ label, description, children }: FieldProps) => (
+	<div className="space-y-1.5">
+		<Label className="text-sm font-medium text-foreground">{label}</Label>
+		{children}
+		<p className="text-xs text-muted-foreground">{description}</p>
+	</div>
+);
 
 const initialForm = {
 	model_name: "",
@@ -105,30 +120,60 @@ export const VehicleDBPage = () => {
 					<CardTitle>Vehicle database</CardTitle>
 				</CardHeader>
 				<CardContent className="space-y-4">
-					<div className="grid gap-3 md:grid-cols-3">
-						<Input placeholder="Model name" value={form.model_name} onChange={(event) => setForm({ ...form, model_name: event.target.value })} />
-						<Input placeholder="Vehicle type" value={form.vehicle_type} onChange={(event) => setForm({ ...form, vehicle_type: event.target.value })} />
-						<Input placeholder="WLTP range (km)" value={form.wltp_range_km} onChange={(event) => setForm({ ...form, wltp_range_km: event.target.value })} />
-						<Input placeholder="Real-world range (km)" value={form.real_world_range_km} onChange={(event) => setForm({ ...form, real_world_range_km: event.target.value })} />
-						<Input placeholder="Battery capacity (kWh)" value={form.battery_capacity_kwh} onChange={(event) => setForm({ ...form, battery_capacity_kwh: event.target.value })} />
-						<Input placeholder="Payload (kg)" value={form.payload_kg} onChange={(event) => setForm({ ...form, payload_kg: event.target.value })} />
-						<Input placeholder="Passenger capacity" value={form.passenger_capacity} onChange={(event) => setForm({ ...form, passenger_capacity: event.target.value })} />
-						<Input placeholder="Cargo volume (m3)" value={form.cargo_volume_m3} onChange={(event) => setForm({ ...form, cargo_volume_m3: event.target.value })} />
-						<Input placeholder="Base consumption (kWh/km)" value={form.base_consumption_kwh_km} onChange={(event) => setForm({ ...form, base_consumption_kwh_km: event.target.value })} />
-						<Input placeholder="Purchase price (LKR)" value={form.purchase_price_lkr} onChange={(event) => setForm({ ...form, purchase_price_lkr: event.target.value })} />
-						<Input placeholder="Annual maintenance (LKR)" value={form.annual_maintenance_lkr} onChange={(event) => setForm({ ...form, annual_maintenance_lkr: event.target.value })} />
-						<Input placeholder="Ideal use case" value={form.ideal_use_case} onChange={(event) => setForm({ ...form, ideal_use_case: event.target.value })} />
-						<Input placeholder="Charging type" value={form.charging_type} onChange={(event) => setForm({ ...form, charging_type: event.target.value })} />
-						<Input placeholder="Max charge rate (kW)" value={form.max_charge_rate_kw} onChange={(event) => setForm({ ...form, max_charge_rate_kw: event.target.value })} />
-						<Select value={form.is_active ? "true" : "false"} onValueChange={(value) => setForm({ ...form, is_active: value === "true" })}>
-							<SelectTrigger>
-								<SelectValue placeholder="Active state" />
-							</SelectTrigger>
-							<SelectContent>
-								<SelectItem value="true">Active</SelectItem>
-								<SelectItem value="false">Inactive</SelectItem>
-							</SelectContent>
-						</Select>
+					<div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+						<Field label="Model name" description="Display name used across TCO, Matchmaker, and admin listings.">
+							<Input placeholder="e.g. BYD T3" value={form.model_name} onChange={(event) => setForm({ ...form, model_name: event.target.value })} />
+						</Field>
+						<Field label="Vehicle type" description="Body or segment classification used for filtering and comparisons.">
+							<Input placeholder="e.g. Van" value={form.vehicle_type} onChange={(event) => setForm({ ...form, vehicle_type: event.target.value })} />
+						</Field>
+						<Field label="WLTP range (km)" description="Official range used as the baseline distance estimate.">
+							<Input placeholder="e.g. 280" value={form.wltp_range_km} onChange={(event) => setForm({ ...form, wltp_range_km: event.target.value })} />
+						</Field>
+						<Field label="Real-world range (km)" description="Adjusted range used by simulations and recommendation logic.">
+							<Input placeholder="e.g. 240" value={form.real_world_range_km} onChange={(event) => setForm({ ...form, real_world_range_km: event.target.value })} />
+						</Field>
+						<Field label="Battery capacity (kWh)" description="Battery size used to estimate charging and operational fit.">
+							<Input placeholder="e.g. 44" value={form.battery_capacity_kwh} onChange={(event) => setForm({ ...form, battery_capacity_kwh: event.target.value })} />
+						</Field>
+						<Field label="Payload (kg)" description="Maximum load the vehicle can carry for cargo use cases.">
+							<Input placeholder="e.g. 700" value={form.payload_kg} onChange={(event) => setForm({ ...form, payload_kg: event.target.value })} />
+						</Field>
+						<Field label="Passenger capacity" description="Number of passengers the vehicle can transport.">
+							<Input placeholder="e.g. 2" value={form.passenger_capacity} onChange={(event) => setForm({ ...form, passenger_capacity: event.target.value })} />
+						</Field>
+						<Field label="Cargo volume (m3)" description="Storage volume available for goods or equipment.">
+							<Input placeholder="e.g. 4.5" value={form.cargo_volume_m3} onChange={(event) => setForm({ ...form, cargo_volume_m3: event.target.value })} />
+						</Field>
+						<Field label="Base consumption (kWh/km)" description="Energy use baseline for TCO and simulator calculations.">
+							<Input placeholder="e.g. 0.18" value={form.base_consumption_kwh_km} onChange={(event) => setForm({ ...form, base_consumption_kwh_km: event.target.value })} />
+						</Field>
+						<Field label="Purchase price (LKR)" description="Upfront vehicle cost used in ownership and financing views.">
+							<Input placeholder="e.g. 9800000" value={form.purchase_price_lkr} onChange={(event) => setForm({ ...form, purchase_price_lkr: event.target.value })} />
+						</Field>
+						<Field label="Annual maintenance (LKR)" description="Expected yearly service cost used in total cost calculations.">
+							<Input placeholder="e.g. 85000" value={form.annual_maintenance_lkr} onChange={(event) => setForm({ ...form, annual_maintenance_lkr: event.target.value })} />
+						</Field>
+						<Field label="Ideal use case" description="Short note describing the vehicle's best-fit operating scenario.">
+							<Input placeholder="e.g. Urban delivery" value={form.ideal_use_case} onChange={(event) => setForm({ ...form, ideal_use_case: event.target.value })} />
+						</Field>
+						<Field label="Charging type" description="Compatible charging approach such as AC, DC, or mixed use.">
+							<Input placeholder="e.g. DC fast charging" value={form.charging_type} onChange={(event) => setForm({ ...form, charging_type: event.target.value })} />
+						</Field>
+						<Field label="Max charge rate (kW)" description="Maximum supported charging rate used for charger matching.">
+							<Input placeholder="e.g. 60" value={form.max_charge_rate_kw} onChange={(event) => setForm({ ...form, max_charge_rate_kw: event.target.value })} />
+						</Field>
+						<Field label="Active state" description="Controls whether the vehicle appears in user-facing workflows.">
+							<Select value={form.is_active ? "true" : "false"} onValueChange={(value) => setForm({ ...form, is_active: value === "true" })}>
+								<SelectTrigger>
+									<SelectValue placeholder="Active state" />
+								</SelectTrigger>
+								<SelectContent>
+									<SelectItem value="true">Active</SelectItem>
+									<SelectItem value="false">Inactive</SelectItem>
+								</SelectContent>
+							</Select>
+						</Field>
 						<div className="flex items-center gap-2 md:col-span-3">
 							<Button onClick={submit}>{editingId ? "Save vehicle" : "Add vehicle"}</Button>
 							{editingId ? (

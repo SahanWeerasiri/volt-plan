@@ -81,6 +81,14 @@ export type Lead = {
 	created_at?: string | null;
 };
 
+export type AdminUser = {
+	id: string;
+	email: string;
+	role: "corporate_client" | "sales_rep" | "admin";
+	company_name: string;
+	assigned_rep_id?: string | null;
+};
+
 export type AuditLog = {
 	id: string;
 	user_id?: string | null;

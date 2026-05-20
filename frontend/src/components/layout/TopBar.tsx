@@ -1,4 +1,5 @@
 import { Bell, LogOut, UserCircle } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 import { useAuthStore } from "../../store/authStore";
 import { Button } from "../ui/Button";
 import { Badge } from "../ui/Badge";
@@ -13,6 +14,7 @@ import { useAsgardioAuth } from "../../context/AsgardioAuthContext";
 export const TopBar = () => {
 	const { user } = useAuthStore();
 	const { logout } = useAsgardioAuth();
+	const navigate = useNavigate();
 
 	const handleLogout = async () => {
 		logout();
@@ -45,6 +47,10 @@ export const TopBar = () => {
 						</Button>
 					</DropdownMenuTrigger>
 					<DropdownMenuContent align="end" className="w-48">
+						<DropdownMenuItem onSelect={() => navigate("/profile")} className="gap-2">
+							<UserCircle className="h-4 w-4" />
+							Profile
+						</DropdownMenuItem>
 						<DropdownMenuItem onClick={handleLogout} className="gap-2">
 							<LogOut className="h-4 w-4" />
 							Sign out

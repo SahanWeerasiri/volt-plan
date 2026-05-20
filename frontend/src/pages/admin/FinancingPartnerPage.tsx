@@ -1,11 +1,26 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Button } from "../../components/ui/Button";
 import { Card, CardContent, CardHeader, CardTitle } from "../../components/ui/Card";
 import { Input } from "../../components/ui/Input";
+import { Label } from "../../components/ui/label";
 import { createFinancing, deleteFinancing, listFinancing, updateFinancing } from "../../api/admin";
 import type { FinancingPartner } from "../../types/admin";
 
 const toNumber = (value: string) => (value === "" ? null : Number(value));
+
+type FieldProps = {
+	label: string;
+	description: string;
+	children: ReactNode;
+};
+
+const Field = ({ label, description, children }: FieldProps) => (
+	<div className="space-y-1.5">
+		<Label className="text-sm font-medium text-foreground">{label}</Label>
+		{children}
+		<p className="text-xs text-muted-foreground">{description}</p>
+	</div>
+);
 
 const initialForm = {
 	partner_name: "",
@@ -73,13 +88,25 @@ export const FinancingPartnerPage = () => {
 					<CardTitle>Financing partners</CardTitle>
 				</CardHeader>
 				<CardContent className="space-y-4">
-					<div className="grid gap-3 md:grid-cols-3">
-						<Input placeholder="Partner name" value={form.partner_name} onChange={(event) => setForm({ ...form, partner_name: event.target.value })} />
-						<Input placeholder="Annual rate %" value={form.annual_rate_pct} onChange={(event) => setForm({ ...form, annual_rate_pct: event.target.value })} />
-						<Input placeholder="Min tenure (months)" value={form.min_tenure_months} onChange={(event) => setForm({ ...form, min_tenure_months: event.target.value })} />
-						<Input placeholder="Max tenure (months)" value={form.max_tenure_months} onChange={(event) => setForm({ ...form, max_tenure_months: event.target.value })} />
-						<Input placeholder="Min down %" value={form.min_down_pct} onChange={(event) => setForm({ ...form, min_down_pct: event.target.value })} />
-						<Input placeholder="Processing fee %" value={form.processing_fee_pct} onChange={(event) => setForm({ ...form, processing_fee_pct: event.target.value })} />
+					<div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+						<Field label="Partner name" description="Name shown in financing offers and internal admin listings.">
+							<Input placeholder="e.g. ABC Finance" value={form.partner_name} onChange={(event) => setForm({ ...form, partner_name: event.target.value })} />
+						</Field>
+						<Field label="Annual rate %" description="Nominal annual interest rate used for EMI calculations.">
+							<Input placeholder="e.g. 14.5" value={form.annual_rate_pct} onChange={(event) => setForm({ ...form, annual_rate_pct: event.target.value })} />
+						</Field>
+						<Field label="Min tenure (months)" description="Shortest loan duration this partner will accept.">
+							<Input placeholder="e.g. 12" value={form.min_tenure_months} onChange={(event) => setForm({ ...form, min_tenure_months: event.target.value })} />
+						</Field>
+						<Field label="Max tenure (months)" description="Longest loan duration this partner will accept.">
+							<Input placeholder="e.g. 84" value={form.max_tenure_months} onChange={(event) => setForm({ ...form, max_tenure_months: event.target.value })} />
+						</Field>
+						<Field label="Min down %" description="Minimum upfront contribution required from the customer.">
+							<Input placeholder="e.g. 20" value={form.min_down_pct} onChange={(event) => setForm({ ...form, min_down_pct: event.target.value })} />
+						</Field>
+						<Field label="Processing fee %" description="Loan processing fee applied when the offer is generated.">
+							<Input placeholder="e.g. 1.5" value={form.processing_fee_pct} onChange={(event) => setForm({ ...form, processing_fee_pct: event.target.value })} />
+						</Field>
 						<div className="flex items-center gap-2 md:col-span-3">
 							<Button onClick={submit}>{editingId ? "Save partner" : "Add partner"}</Button>
 							{editingId ? <Button variant="outline" onClick={resetForm}>Cancel</Button> : null}

@@ -37,6 +37,7 @@ from app.schemas.admin import (
     FinancingPartnerCreate,
     FinancingPartnerUpdate,
     LeadOut,
+    LeadReassignRequest,
     MatchmakerAdjustmentFactorsOut,
     MatchmakerAdjustmentFactorsUpdate,
     ReferenceDataConfigOut,
@@ -657,6 +658,50 @@ async def list_users(db: AsyncSession = Depends(get_db)):
 async def list_leads(db: AsyncSession = Depends(get_db)):
     result = await db.execute(select(Lead))
     return result.scalars().all()
+
+
+@router.patch("/leads/{lead_id}/assign-rep", response_model=LeadOut)
+async def reassign_lead(
+    lead_id: str,
+    payload: LeadReassignRequest,
+    db: AsyncSession = Depends(get_db),
+    current_user=Depends(require_admin),
+):
+    result = await db.execute(select(Lead).where(Lead.id == lead_id))
+    lead = result.scalar_one_or_none()
+    if not lead:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Lead not found")
+
+    previous_assigned_rep_id = str(lead.assigned_rep_id) if lead.assigned_rep_id else None
+
+    if payload.assigned_rep_id is not None:
+        rep_result = await db.execute(
+            select(User).where(User.id == payload.assigned_rep_id, User.role == "sales_rep")
+        )
+        rep = rep_result.scalar_one_or_none()
+        if not rep:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Sales rep not found")
+        lead.assigned_rep_id = rep.id
+    else:
+        lead.assigned_rep_id = None
+
+    await db.flush()
+
+    await log_audit(
+        db,
+        str(current_user.id),
+        action="admin_update",
+        entity_type="lead",
+        entity_id=str(lead.id),
+        metadata={
+            "previous_assigned_rep_id": previous_assigned_rep_id,
+            "new_assigned_rep_id": str(lead.assigned_rep_id) if lead.assigned_rep_id else None,
+        },
+    )
+
+    await db.commit()
+    await db.refresh(lead)
+    return lead
 
 
 @router.get("/audit-logs", response_model=list[AuditLogOut])

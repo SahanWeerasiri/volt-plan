@@ -6,6 +6,7 @@ import type {
 	EsgConfig,
 	EmissionFactor,
 	FinancingPartner,
+	AdminUser,
 	Lead,
 	MatchmakerConfig,
 	RefDataConfig,
@@ -70,4 +71,10 @@ export const updateMatchmakerConfig = (payload: Partial<MatchmakerConfig>): Prom
 	apiRequest("/admin/matchmaker-config", { method: "PUT", body: payload });
 
 export const listLeads = (): Promise<Lead[]> => apiRequest("/admin/leads");
+export const listAdminUsers = (): Promise<AdminUser[]> => apiRequest("/admin/users");
+export const reassignLead = (leadId: string, assignedRepId: string | null): Promise<Lead> =>
+	apiRequest(`/admin/leads/${leadId}/assign-rep`, {
+		method: "PATCH",
+		body: { assigned_rep_id: assignedRepId },
+	});
 export const listAuditLogs = (): Promise<AuditLog[]> => apiRequest("/admin/audit-logs");
