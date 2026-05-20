@@ -1,11 +1,26 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Button } from "../../components/ui/Button";
 import { Card, CardContent, CardHeader, CardTitle } from "../../components/ui/Card";
 import { Input } from "../../components/ui/Input";
+import { Label } from "../../components/ui/label";
 import { createCharger, deleteCharger, listChargers, updateCharger } from "../../api/admin";
 import type { ChargerSpec } from "../../types/admin";
 
 const toNumber = (value: string) => (value === "" ? null : Number(value));
+
+type FieldProps = {
+	label: string;
+	description: string;
+	children: ReactNode;
+};
+
+const Field = ({ label, description, children }: FieldProps) => (
+	<div className="space-y-1.5">
+		<Label className="text-sm font-medium text-foreground">{label}</Label>
+		{children}
+		<p className="text-xs text-muted-foreground">{description}</p>
+	</div>
+);
 
 const initialForm = {
 	charger_type: "",
@@ -70,12 +85,22 @@ export const ChargerSpecPage = () => {
 					<CardTitle>Charger specifications</CardTitle>
 				</CardHeader>
 				<CardContent className="space-y-4">
-					<div className="grid gap-3 md:grid-cols-3">
-						<Input placeholder="Charger type" value={form.charger_type} onChange={(event) => setForm({ ...form, charger_type: event.target.value })} />
-						<Input placeholder="Power (kW)" value={form.power_kw} onChange={(event) => setForm({ ...form, power_kw: event.target.value })} />
-						<Input placeholder="Unit cost (LKR)" value={form.unit_cost_lkr} onChange={(event) => setForm({ ...form, unit_cost_lkr: event.target.value })} />
-						<Input placeholder="Civil works (LKR)" value={form.civil_works_cost_lkr} onChange={(event) => setForm({ ...form, civil_works_cost_lkr: event.target.value })} />
-						<Input placeholder="Panel upgrade (LKR)" value={form.panel_upgrade_cost_lkr} onChange={(event) => setForm({ ...form, panel_upgrade_cost_lkr: event.target.value })} />
+					<div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+						<Field label="Charger type" description="Label for the charger model or installation class.">
+							<Input placeholder="e.g. AC wallbox" value={form.charger_type} onChange={(event) => setForm({ ...form, charger_type: event.target.value })} />
+						</Field>
+						<Field label="Power (kW)" description="Rated output power used in charging feasibility checks.">
+							<Input placeholder="e.g. 22" value={form.power_kw} onChange={(event) => setForm({ ...form, power_kw: event.target.value })} />
+						</Field>
+						<Field label="Unit cost (LKR)" description="Equipment cost for a single charger unit.">
+							<Input placeholder="e.g. 450000" value={form.unit_cost_lkr} onChange={(event) => setForm({ ...form, unit_cost_lkr: event.target.value })} />
+						</Field>
+						<Field label="Civil works (LKR)" description="Site preparation and installation works cost.">
+							<Input placeholder="e.g. 120000" value={form.civil_works_cost_lkr} onChange={(event) => setForm({ ...form, civil_works_cost_lkr: event.target.value })} />
+						</Field>
+						<Field label="Panel upgrade (LKR)" description="Electrical panel upgrade cost required for deployment.">
+							<Input placeholder="e.g. 180000" value={form.panel_upgrade_cost_lkr} onChange={(event) => setForm({ ...form, panel_upgrade_cost_lkr: event.target.value })} />
+						</Field>
 						<div className="flex items-center gap-2 md:col-span-3">
 							<Button onClick={submit}>{editingId ? "Save charger" : "Add charger"}</Button>
 							{editingId ? <Button variant="outline" onClick={resetForm}>Cancel</Button> : null}
