@@ -69,17 +69,18 @@ npm run dev
 ## 3) Asgardio Setup
 
 1. In Asgardio Console, create an **OIDC/Web App** for Volt-Plan frontend.
-2. Configure **Allowed Callback URLs**:
+4. Use Asgardio as the signup and identity source for all users; the platform does not create local accounts.
+5. Configure **Allowed Callback URLs**:
    - `http://localhost:5173/callback`
-3. Configure **Allowed Logout URLs**:
+6. Configure **Allowed Logout URLs**:
    - `http://localhost:5173/`
-4. Copy the app **Client ID** into:
+7. Copy the app **Client ID** into:
    - `frontend/.env` as `VITE_ASGARDIO_CLIENT_ID`
    - `backend/.env` as `ASGARDIO_CLIENT_ID`
-5. Set tenant base URL (example):
+8. Set tenant base URL (example):
    - `https://api.asgardeo.io/t/<tenant>`
    - Add to both frontend/backend env files.
-6. Enable MFA/2FA for admin users in Asgardio organization flows.
+9. Manage MFA/2FA for admin users in Asgardio organization flows.
 
 ## 4) Install & Run
 
@@ -140,4 +141,5 @@ make test-backend
   - ensure frontend sends module payloads in backend schema shape
   - confirm `reference` endpoints return active vehicle/charger/financing records
 - Missing reference data:
-  - seed/create records from Admin UI before running module calculations
+   - seed/create records from Admin UI before running module calculations
+   - user accounts and roles come from Asgardio; ensure the Asgardio claim reflects the intended role

@@ -635,6 +635,10 @@ Access audit logs:
 **Cause:** min_match_score threshold too high  
 **Solution:** Check Matchmaker tab; lower threshold to 65% to see more options  
 
+**Problem:** Lead created without the expected sales rep  
+**Cause:** The client does not have an assigned rep, so the backend is using round-robin assignment across available sales reps  
+**Solution:** Check the lead assignment order in the lead inbox, or assign a specific rep to the client in Asgardio if the account should always route to one rep  
+
 **Problem:** ESG report claims unrealistic number of "trees equivalent"  
 **Cause:** Trees CO₂ factor too low (overestimates trees)  
 **Solution:** Review ESG tab factor; verify against forestry research  

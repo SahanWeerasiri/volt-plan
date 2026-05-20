@@ -5,7 +5,7 @@ BACKEND_DIR := $(PROJECT_ROOT)/backend
 FRONTEND_DIR := $(PROJECT_ROOT)/frontend
 
 .PHONY: help install install-backend install-frontend up down restart logs backend-dev frontend-dev
-.PHONY: test-backend build-frontend lint-frontend db-status db-logs db-shell db-size db-connections seed
+.PHONY: test-backend build-frontend lint-frontend db-status db-logs db-shell db-size db-connections seed db-clear
 .PHONY: migrate migrate-make migrate-downgrade migrate-status drive-setup
 
 help:
@@ -28,6 +28,7 @@ help:
 	@echo "  db-size            Show database size"
 	@echo "  db-connections     Show active DB connections"
 	@echo "  seed               Seed the database with initial data"
+	@echo "  db-clear           Clear all data from the database tables"
 	@echo "  migrate            Apply pending database migrations"
 	@echo "  migrate-make       Generate a new migration (make migrate-make MSG='description')"
 	@echo "  migrate-downgrade  Downgrade to previous migration"
@@ -85,6 +86,9 @@ db-connections:
 
 seed:
 	docker compose exec backend python -m app.seeds.run_seed
+
+db-clear:
+	docker compose exec backend python -m app.scripts.clear_db
 
 migrate:
 	docker compose exec backend alembic -c /app/alembic/alembic.ini upgrade head

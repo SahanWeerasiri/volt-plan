@@ -50,7 +50,7 @@ ASGARDIO_BASE_URL=https://your-asgardio-instance.com
    ↓
 5. Frontend captures token and calls /api/v1/auth/sync-user
    ↓
-6. Backend verifies token, creates/updates user in DB
+6. Backend verifies token, creates or updates the local profile from the Asgardio claims and syncs the role claim
    ↓
 7. Frontend stores token securely and uses it for all API calls
 ```
@@ -62,6 +62,7 @@ ASGARDIO_BASE_URL=https://your-asgardio-instance.com
 3. Configure allowed scopes: `openid`, `profile`, `email`
 4. Note down `Client ID`
 5. Set OIDC Discovery URL: `{ASGARDIO_BASE_URL}/.well-known/openid-configuration`
+6. Default users to the `corporate_client` role in Asgardio unless an admin explicitly assigns another role there.
 
 The frontend SDK uses the Asgardeo provider directly, so the app only needs `clientId` and `baseUrl` in code. The redirect URI is configured in the Asgardeo console, not passed as a runtime env var.
 
@@ -70,6 +71,8 @@ The frontend SDK uses the Asgardeo provider directly, so the app only needs `cli
 - **POST /api/v1/auth/sync-user** - Sync user from Asgardio token
 - **POST /api/v1/auth/verify-token** - Verify token validity
 - **POST /api/v1/auth/logout** - Logout (frontend should also clear session)
+
+The backend trusts the role claim issued by Asgardio. No local signup or separate 2FA flow exists in Volt-Plan.
 
 ## Token Usage
 

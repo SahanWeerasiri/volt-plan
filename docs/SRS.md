@@ -122,6 +122,8 @@ Volt-Plan resolves these barriers through data-driven simulation and reporting, 
 
 ### 3.2 Role Permissions Matrix
 
+User provisioning, email verification, and role assignment are handled in Asgardio. The platform syncs the Asgardio role claim on login and defaults new users to `corporate_client` unless Asgardio provides another role.
+
 | Feature | Corporate Client | JKH Sales Rep | Admin |
 | --- | --- | --- | --- |
 | TCO Engine | ✅ Full access | ✅ Full access | ✅ Full access |
@@ -132,8 +134,6 @@ Volt-Plan resolves these barriers through data-driven simulation and reporting, 
 | Vehicle DB management | ❌ | ❌ | ✅ |
 | Tariff table management | ❌ | ❌ | ✅ |
 | Emission factor management | ❌ | ❌ | ✅ |
-| User account management | ❌ | ❌ | ✅ |
-| Sales rep assignment | ❌ | ❌ | ✅ |
 
 ## 4. Functional Requirements
 
@@ -205,12 +205,12 @@ Volt-Plan resolves these barriers through data-driven simulation and reporting, 
 
 ### 4.5 Platform-Wide Features
 
-- **FR-P-01:** The system shall require user registration with company name, sector, contact details, and email verification before accessing modules.
+- **FR-P-01:** The system shall authenticate users through Asgardio SSO; signup, email verification, and initial role assignment shall be handled in Asgardio, and the platform shall sync the Asgardio role claim into the local user record on login.
 - **FR-P-02:** The system shall allow users to save analysis sessions and retrieve them from their account dashboard.
 - **FR-P-03:** The system shall maintain an audit trail for every generated report: user, timestamp, input snapshot, and data version stamps.
 - **FR-P-04:** The admin panel shall allow CRUD operations on the vehicle database, tariff tables, emission factors, financing partners, and charger specifications without requiring code deployment.
 - **FR-P-05:** The system shall display the date of last update for all dynamic reference data (tariffs, emission factor, diesel price, exchange rate) on relevant screens.
-- **FR-P-06:** The system shall route new leads (via Matchmaker CTA) to the assigned JKH sales representative.
+- **FR-P-06:** The system shall route new leads (via Matchmaker CTA) to the assigned JKH sales representative; if no assigned rep exists for the client, the system shall assign the lead using round-robin rotation across available JKH sales representatives.
 
 ## 5. Non-Functional Requirements
 
@@ -225,7 +225,7 @@ Volt-Plan resolves these barriers through data-driven simulation and reporting, 
 - **NFR-04:** All data transmission shall be encrypted via HTTPS/TLS 1.2 or higher.
 - **NFR-05:** User passwords shall be stored using bcrypt or equivalent one-way hashing.
 - **NFR-06:** The platform shall implement role-based access control (RBAC) as defined in Section 3.2.
-- **NFR-07:** Admin panel shall require two-factor authentication (2FA).
+- **NFR-07:** Admin access shall be governed by Asgardio-issued admin role claims and Asgardio-managed MFA; the platform shall not implement a separate local 2FA flow.
 - **NFR-08:** Financial input data shall not be shared between user accounts or accessible by other clients.
 
 ### 5.3 Reliability & Availability

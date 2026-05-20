@@ -271,6 +271,10 @@ class LeadOut(BaseModel):
     created_at: datetime | None = None
 
 
+class LeadReassignRequest(BaseModel):
+    assigned_rep_id: UUID | None
+
+
 class AuditLogOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 

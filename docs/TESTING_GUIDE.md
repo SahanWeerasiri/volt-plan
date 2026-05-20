@@ -103,7 +103,7 @@ npm run dev
 - [x] ESG module with save/load
 - [x] Matchmaker module for vehicle recommendations
 - [x] Reports page with download functionality
-- [x] Admin panel (user management & audit logs)
+- [x] Admin panel (configuration management & audit logs)
 - [x] All mock APIs replaced with real backend calls
 
 ---
@@ -210,7 +210,7 @@ npm run dev
 3. Click **"Recommend Vehicles"**
 4. Verify vehicle rankings appear sorted by priority
 5. Select a vehicle and click **"Create Lead"**
-6. Assign to sales rep
+6. Assign to sales rep if the lead workflow requires it
 7. Verify lead created notification
 
 **Expected Result:** ✅ Vehicles rank correctly, lead routes to rep
@@ -231,8 +231,8 @@ curl http://localhost:8000/health
 # Expected: Swagger UI with all endpoints listed
 
 # Terminal 2: Check database
-docker compose exec db psql -U voltplan -d voltplan -c "SELECT * FROM \"user\";"
-# Expected: admin@portal.com user listed
+docker compose exec db psql -U voltplan -d voltplan -c "SELECT count(*) FROM users;"
+# Expected: synced users are listed
 
 # Terminal 2: Check startup logs
 docker compose logs backend | grep "Application startup complete"
@@ -248,7 +248,7 @@ docker compose logs backend | grep "Application startup complete"
 
 # Check sessionStorage
 # In console: console.log(sessionStorage)
-# Expected: Contains Asgardeo access_token
+# Expected: Contains Asgardio access token
 ```
 
 ### Network Integration

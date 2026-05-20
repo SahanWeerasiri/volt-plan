@@ -1,3 +1,4 @@
+from datetime import datetime
 from uuid import UUID
 
 from pydantic import BaseModel
@@ -32,4 +33,23 @@ class MatchmakerResult(BaseModel):
 class LeadCreate(BaseModel):
 	vehicle_id: UUID | None = None
 	source_module: str | None = "matchmaker"
+	notes: str | None = None
+
+
+class SalesRepLeadOut(BaseModel):
+	id: UUID
+	vehicle_id: UUID | None = None
+	vehicle_model_name: str | None = None
+	client_user_id: UUID | None = None
+	client_company_name: str | None = None
+	client_contact_name: str | None = None
+	client_email: str | None = None
+	source_module: str | None = None
+	status: str | None = None
+	notes: str | None = None
+	created_at: datetime | None = None
+
+
+class SalesRepLeadUpdate(BaseModel):
+	status: str | None = None
 	notes: str | None = None

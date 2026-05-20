@@ -14,13 +14,7 @@ export const getDashboard = (): Promise<DashboardSnapshot> => {
 
 export const listSessions = async (): Promise<SavedSession[]> => {
 	try {
-		// List sessions from all modules (simulator, tco, esg)
-		const [simulatorSessions, tcoSessions, esgSessions] = await Promise.all([
-			apiRequest<SavedSession[]>("/simulator/sessions").catch(() => []),
-			apiRequest<SavedSession[]>("/tco/sessions").catch(() => []),
-			apiRequest<SavedSession[]>("/esg/sessions").catch(() => []),
-		]);
-		return [...simulatorSessions, ...tcoSessions, ...esgSessions];
+		return await apiRequest<SavedSession[]>("/dashboard/sessions");
 	} catch (error) {
 		console.error("Failed to fetch sessions:", error);
 		return [];
