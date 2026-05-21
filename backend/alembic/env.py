@@ -22,7 +22,7 @@ from app.db.base import Base
 config = context.config
 
 # Interpret the config file for Python logging.
-if config.config_file_name is not None:
+if config.config_file_name is not None and config.get_section("loggers") and config.get_section("handlers") and config.get_section("formatters"):
     fileConfig(config.config_file_name)
 
 # Set sqlalchemy.url from environment config

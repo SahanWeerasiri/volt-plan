@@ -14,7 +14,7 @@ class GeneratedReport(Base):
     user_id = Column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=True)
     session_id = Column(UUID(as_uuid=True), ForeignKey("saved_sessions.id"), nullable=True)
     report_type = Column(String(50), nullable=True)
-    file_id = Column("s3_key", String(512), nullable=True)
+    file_id = Column(String(512), nullable=True)
     input_snapshot = Column(JSONB, nullable=False)
     data_versions = Column(JSONB, nullable=False)
     generated_at = Column(DateTime(timezone=True), server_default=func.now())
