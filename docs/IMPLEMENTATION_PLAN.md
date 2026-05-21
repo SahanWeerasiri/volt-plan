@@ -230,6 +230,16 @@ To implement regulatory contingency support for BYD vehicle categories the follo
     - `PHEV`: compute mixed-mode cost = (electric_km × charging_cost) + (fuel_km × fuel_cost); default split uses `electric_range_km` and user-configurable usage share.
     - `HEV`: compute fuel-based costs with regen recovery adjustment.
 - **Admin UI:** Add `vehicle_category` and `drivetrain_type` columns to `/admin/vehicles` list view and provide bulk-activation / bulk-deactivation controls and quick-filters for `BEV | PHEV | HEV`.
+
+### PDPA / Data Subject Requests
+
+- **DB migration:** Add `data_processing_register` and `data_subject_requests` tables. Use `IF NOT EXISTS` semantics and ensure migrations are idempotent.
+- **ORM model update:** Add `DataProcessingRegister` and `DataSubjectRequest` models in `backend/app/models/` and register them in `models.__init__`.
+- **Admin API:** Add admin endpoints to CRUD `data_processing_register` entries and to list/process `data_subject_requests`.
+- **Account API:** Add user endpoints to create `data_subject_requests` for `export` and `deletion`. Export requests should produce a downloadable JSON snapshot (user record, saved sessions, generated reports, leads) for the user's review and archival.
+- **Admin UI:** Add a Data Protection section in the admin panel that allows adding/editing Data Processing Register entries and a queue view for pending Data Subject Requests with basic processing controls (complete/reject). Processing should be auditable and create a reference data version entry.
+- **Account UI:** Add controls to the account settings page: "Request personal data export" and "Request personal data deletion" that call the new account APIs and display request status.
+- **Operational:** Define an internal SLA for request handling (e.g., export requests processed within 14 calendar days; deletion requests processed within 30 calendar days) and document the admin review checklist.
 - **Frontend:** Ensure Module A, Module C, and Module D display `vehicle_category` on all result cards and include textual explanations in tooltips.
 - **Tests:** Add unit tests for mixed-mode TCO calculations and integration tests covering session snapshotting that includes the new fields in `data_versions`.
 - **Release notes / training:** Update operational runbook and train JKH admin staff on how to deactivate models by category in case of import restrictions.
@@ -614,6 +624,15 @@ irr = npf.irr(values=cash_flows) * 12 * 100  # annualised IRR %
 
 A default discount rate of 12% per annum is used unless the admin configures an alternative.
 
+#### Step H: Sensitivity Analysis
+
+Generate a compact scenario table for the TCO output using at least two stress cases:
+
+- Diesel price +5% versus the base assumption
+- Electricity tariff +10% versus the base assumption
+
+For each scenario, recalculate the break-even month and NPV using the same projection horizon and financing assumptions as the base run. Render the results beside the main output cards and include the same scenario table in the PDF report under a "Data Sources Used & Sensitivity Analysis" section.
+
 ### 4.3 Output Display
 
 - **Break-even badge** — month number, highlighted green/amber/red based on <36 / 36–60 / >60 months
@@ -621,6 +640,7 @@ A default discount rate of 12% per annum is used unless the admin configures an 
 - **IRR card** — annual IRR %
 - **Monthly cash flow delta chart** — Recharts AreaChart, x=month, y=cumulative saving/cost, break-even line annotated
 - **Year-by-year TCO table** — columns: Year | Diesel Total | EV Total | Annual Saving | Cumulative Saving
+- **Sensitivity analysis panel** — side-by-side stress cases for diesel +5% and tariff +10%, each showing revised break-even and NPV.
 
 ---
 

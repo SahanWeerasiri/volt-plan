@@ -294,3 +294,48 @@ class AuditLogOut(BaseModel):
     entity_type: str | None = None
     entity_id: UUID | None = None
     created_at: datetime | None = None
+
+
+class DataProcessingRegisterOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    data_category: str
+    legal_basis: str
+    retention_days: int | None = None
+    processors: str | None = None
+    created_at: datetime | None = None
+    updated_at: datetime | None = None
+
+
+class DataProcessingRegisterCreate(BaseModel):
+    data_category: str
+    legal_basis: str
+    retention_days: int | None = None
+    processors: str | None = None
+
+
+class DataProcessingRegisterUpdate(BaseModel):
+    data_category: str | None = None
+    legal_basis: str | None = None
+    retention_days: int | None = None
+    processors: str | None = None
+
+
+class DataSubjectRequestOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    user_id: UUID
+    request_type: str
+    status: str
+    requested_at: datetime | None = None
+    processed_at: datetime | None = None
+    processed_by: UUID | None = None
+    notes: str | None = None
+    export_payload: dict | None = None
+
+
+class DataSubjectRequestCreate(BaseModel):
+    request_type: str  # export | deletion
+

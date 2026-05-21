@@ -1,4 +1,4 @@
-import { Bell, LogOut, UserCircle } from "lucide-react";
+import { Bell, LogOut, Settings2, UserCircle } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useAuthStore } from "../../store/authStore";
 import { Button } from "../ui/Button";
@@ -50,6 +50,10 @@ export const TopBar = () => {
 						<DropdownMenuItem onSelect={() => navigate("/profile")} className="gap-2">
 							<UserCircle className="h-4 w-4" />
 							Profile
+						</DropdownMenuItem>
+						<DropdownMenuItem onSelect={() => navigate("/account/settings")} className="gap-2">
+							<Settings2 className="h-4 w-4" />
+							Account Settings
 						</DropdownMenuItem>
 						<DropdownMenuItem onClick={handleLogout} className="gap-2">
 							<LogOut className="h-4 w-4" />

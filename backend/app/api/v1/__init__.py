@@ -1,5 +1,5 @@
 from fastapi import APIRouter
-from app.api.v1 import auth, tco, simulator, esg, matchmaker, reports, admin, reference, dashboard
+from app.api.v1 import auth, tco, simulator, esg, matchmaker, reports, admin, reference, dashboard, account
 
 router = APIRouter()
 router.include_router(auth.router,        prefix="/auth",        tags=["Auth"])
@@ -12,3 +12,4 @@ router.include_router(reports.router,     prefix="/reports",     tags=["Reports"
 router.include_router(reference.router,   prefix="/reference",   tags=["Reference Data"])
 router.include_router(admin.router,       prefix="/admin",       tags=["Admin"])
 router.include_router(dashboard.router,   prefix="/dashboard",   tags=["Dashboard"])
+router.include_router(account.router,     prefix="",              tags=["Account"])

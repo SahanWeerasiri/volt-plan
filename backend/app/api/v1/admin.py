@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.encoders import jsonable_encoder
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.sql import func
 
 from app.core.dependencies import require_admin
 from app.db.session import get_db
@@ -47,6 +48,11 @@ from app.schemas.admin import (
     TariffTableOut,
     TariffTableCreate,
     TariffTableUpdate,
+    DataProcessingRegisterOut,
+    DataProcessingRegisterCreate,
+    DataProcessingRegisterUpdate,
+    DataSubjectRequestOut,
+    DataSubjectRequestCreate,
 )
 from app.services.audit_service import log as log_audit
 
@@ -151,6 +157,108 @@ async def delete_vehicle(vehicle_id: str, db: AsyncSession = Depends(get_db), cu
 async def list_tariffs(db: AsyncSession = Depends(get_db)):
     result = await db.execute(select(TariffTable))
     return result.scalars().all()
+
+
+@router.get("/data-processing-register", response_model=list[DataProcessingRegisterOut])
+async def list_data_processing_register(db: AsyncSession = Depends(get_db)):
+    from app.models.data_processing_register import DataProcessingRegister
+
+    result = await db.execute(select(DataProcessingRegister))
+    return result.scalars().all()
+
+
+@router.post("/data-processing-register", response_model=DataProcessingRegisterOut)
+async def create_data_processing_register(payload: DataProcessingRegisterCreate, db: AsyncSession = Depends(get_db), current_user=Depends(require_admin)):
+    from app.models.data_processing_register import DataProcessingRegister
+
+    rec = DataProcessingRegister(**payload.model_dump())
+    db.add(rec)
+    await db.flush()
+    _record_version(db, "data_processing_register", rec.id, None, _model_to_dict(rec), str(current_user.id))
+    await db.commit()
+    await db.refresh(rec)
+    return rec
+
+
+@router.put("/data-processing-register/{rec_id}", response_model=DataProcessingRegisterOut)
+async def update_data_processing_register(rec_id: str, payload: DataProcessingRegisterUpdate, db: AsyncSession = Depends(get_db), current_user=Depends(require_admin)):
+    from app.models.data_processing_register import DataProcessingRegister
+
+    result = await db.execute(select(DataProcessingRegister).where(DataProcessingRegister.id == rec_id))
+    rec = result.scalar_one_or_none()
+    if not rec:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Record not found")
+    previous = _model_to_dict(rec)
+    for key, value in payload.model_dump(exclude_unset=True).items():
+        setattr(rec, key, value)
+    await db.flush()
+    _record_version(db, "data_processing_register", rec.id, previous, _model_to_dict(rec), str(current_user.id))
+    await db.commit()
+    await db.refresh(rec)
+    return rec
+
+
+@router.get("/data-requests", response_model=list[DataSubjectRequestOut])
+async def list_data_requests(db: AsyncSession = Depends(get_db)):
+    from app.models.data_subject_request import DataSubjectRequest
+
+    result = await db.execute(select(DataSubjectRequest).order_by(DataSubjectRequest.requested_at.desc()))
+    return result.scalars().all()
+
+
+@router.post("/data-requests/{request_id}/process", response_model=DataSubjectRequestOut)
+async def process_data_request(request_id: str, action: str, db: AsyncSession = Depends(get_db), current_user=Depends(require_admin)):
+    from app.models.data_subject_request import DataSubjectRequest
+    from app.models.user import User
+
+    result = await db.execute(select(DataSubjectRequest).where(DataSubjectRequest.id == request_id))
+    req = result.scalar_one_or_none()
+    if not req:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Request not found")
+    if action not in ("complete", "reject"):
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid action")
+    export_payload = None
+    if action == "complete":
+        # process the request
+        if req.request_type == "export":
+            # generate export payload: user, saved_sessions, generated_reports, leads
+            user_result = await db.execute(select(User).where(User.id == req.user_id))
+            user = user_result.scalar_one_or_none()
+
+            from app.models.saved_session import SavedSession
+            from app.models.generated_report import GeneratedReport
+            from app.models.lead import Lead
+
+            sessions_res = await db.execute(select(SavedSession).where(SavedSession.user_id == req.user_id))
+            sessions = sessions_res.scalars().all()
+
+            reports_res = await db.execute(select(GeneratedReport).where(GeneratedReport.user_id == req.user_id))
+            reports = reports_res.scalars().all()
+
+            leads_res = await db.execute(select(Lead).where(Lead.user_id == req.user_id))
+            leads = leads_res.scalars().all()
+
+            export_payload = {
+                "user": _model_to_dict(user) if user else None,
+                "saved_sessions": [ _model_to_dict(s) for s in sessions ],
+                "generated_reports": [ _model_to_dict(r) for r in reports ],
+                "leads": [ _model_to_dict(l) for l in leads ],
+            }
+        # mark processed
+        req.status = "completed"
+        req.processed_at = func.now()
+        req.processed_by = current_user.id
+    else:
+        req.status = "rejected"
+        req.processed_at = func.now()
+        req.processed_by = current_user.id
+    await db.flush()
+    await db.commit()
+    await db.refresh(req)
+    # attach export payload transiently if generated
+    if export_payload is not None:
+        setattr(req, "export_payload", export_payload)
+    return req
 
 
 @router.post("/tariffs", response_model=TariffTableOut)

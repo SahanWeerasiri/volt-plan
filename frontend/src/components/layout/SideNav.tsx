@@ -11,6 +11,7 @@ import {
 	Target,
 	Users,
 	Settings,
+	UserCog,
 	ClipboardList,
 } from "lucide-react";
 import { cn } from "../../utils/cn";
@@ -25,6 +26,7 @@ const navLinks = [
 	{ to: "/modules/esg", label: "ESG Reporter", icon: Leaf },
 	{ to: "/modules/matchmaker", label: "Fleet Matchmaker", icon: Users },
 	{ to: "/profile", label: "Profile", icon: UserCircle },
+	{ to: "/account/settings", label: "Account Settings", icon: UserCog },
 	{ to: "/reports", label: "Reports", icon: FileText },
 ];
 
