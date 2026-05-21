@@ -23,6 +23,7 @@ class Recommendation(BaseModel):
 	range_km: float
 	payload_kg: float
 	price_lkr: float
+	vehicle_category: str | None = None
 	why_fits: str
 
 

@@ -91,6 +91,7 @@ async def recommend(payload: MatchmakerRequest, db: AsyncSession = Depends(get_d
 				range_km=float(vehicle.real_world_range_km or 0),
 				payload_kg=float(vehicle.payload_kg or 0),
 				price_lkr=float(vehicle.purchase_price_lkr or 0),
+				vehicle_category=vehicle.vehicle_category,
 				why_fits=generate_why_text(vehicle, score, user_inputs),
 			)
 		)

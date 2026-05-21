@@ -13,6 +13,8 @@ from app.models.saved_session import SavedSession
 from app.models.simulator_config import SimulatorAdjustmentFactors
 from app.models.tariff_table import TariffTable
 from app.models.user import User
+from app.models.data_processing_register import DataProcessingRegister
+from app.models.data_subject_request import DataSubjectRequest
 
 __all__ = [
 	"AuditLog",
@@ -30,4 +32,6 @@ __all__ = [
 	"SimulatorAdjustmentFactors",
 	"TariffTable",
 	"User",
+	"DataProcessingRegister",
+	"DataSubjectRequest",
 ]

@@ -78,3 +78,31 @@ export const reassignLead = (leadId: string, assignedRepId: string | null): Prom
 		body: { assigned_rep_id: assignedRepId },
 	});
 export const listAuditLogs = (): Promise<AuditLog[]> => apiRequest("/admin/audit-logs");
+
+export type DataProcessingRegister = {
+	id: string;
+	data_category: string;
+	legal_basis: string;
+	retention_days?: number | null;
+	processors?: string | null;
+	created_at?: string | null;
+	updated_at?: string | null;
+}
+
+export type DataSubjectRequest = {
+	id: string;
+	user_id: string;
+	request_type: string;
+	status: string;
+	requested_at?: string | null;
+	processed_at?: string | null;
+	processed_by?: string | null;
+	notes?: string | null;
+}
+
+export const listDataProcessingRegister = (): Promise<DataProcessingRegister[]> => apiRequest("/admin/data-processing-register");
+export const createDataProcessingRegister = (payload: Partial<DataProcessingRegister>): Promise<DataProcessingRegister> => apiRequest("/admin/data-processing-register", { method: "POST", body: payload });
+export const updateDataProcessingRegister = (id: string, payload: Partial<DataProcessingRegister>): Promise<DataProcessingRegister> => apiRequest(`/admin/data-processing-register/${id}`, { method: "PUT", body: payload });
+
+export const listDataRequests = (): Promise<DataSubjectRequest[]> => apiRequest("/admin/data-requests");
+export const processDataRequest = (id: string, action: string): Promise<DataSubjectRequest> => apiRequest(`/admin/data-requests/${id}/process?action=${encodeURIComponent(action)}`, { method: "POST" });

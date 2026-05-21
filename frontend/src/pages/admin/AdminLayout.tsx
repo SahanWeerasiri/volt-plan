@@ -16,6 +16,7 @@ import { RefDataConfigPage } from "./RefDataConfigPage";
 import { SimulatorConfigPage } from "./SimulatorConfigPage";
 import { EsgConfigPage } from "./EsgConfigPage";
 import { MatchmakerConfigPage } from "./MatchmakerConfigPage";
+import DataProtectionPage from "./DataProtectionPage";
 
 export const AdminLayout = () => {
 	const [leads, setLeads] = useState<Lead[]>([]);
@@ -104,6 +105,7 @@ export const AdminLayout = () => {
 					<TabsTrigger value="simulator">Simulator</TabsTrigger>
 					<TabsTrigger value="esg">ESG</TabsTrigger>
 					<TabsTrigger value="matchmaker">Matchmaker</TabsTrigger>
+					<TabsTrigger value="data-protection">Data Protection</TabsTrigger>
 					<TabsTrigger value="leads">Leads</TabsTrigger>
 					<TabsTrigger value="audit">Audit Logs</TabsTrigger>
 				</TabsList>
@@ -117,6 +119,7 @@ export const AdminLayout = () => {
 				<TabsContent value="simulator"><SimulatorConfigPage /></TabsContent>
 				<TabsContent value="esg"><EsgConfigPage /></TabsContent>
 				<TabsContent value="matchmaker"><MatchmakerConfigPage /></TabsContent>
+				<TabsContent value="data-protection"><DataProtectionPage /></TabsContent>
 
 				<TabsContent value="leads">
 					<Card className="shadow-soft">

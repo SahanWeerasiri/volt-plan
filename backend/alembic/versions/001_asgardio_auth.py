@@ -7,6 +7,7 @@ Create Date: 2026-05-06
 """
 from alembic import op
 import sqlalchemy as sa
+from sqlalchemy import inspect
 
 
 # revision identifiers, used by Alembic.
@@ -17,35 +18,48 @@ depends_on = None
 
 
 def upgrade() -> None:
+    connection = op.get_bind()
+    inspector = inspect(connection)
+    existing_columns = {column["name"] for column in inspector.get_columns("users")}
+    existing_unique_constraints = inspector.get_unique_constraints("users")
+    existing_indexes = inspector.get_indexes("users")
+
     # Add asgardio_user_id column
-    op.add_column(
-        'users',
-        sa.Column('asgardio_user_id', sa.String(255), nullable=True)
-    )
+    if 'asgardio_user_id' not in existing_columns:
+        op.add_column(
+            'users',
+            sa.Column('asgardio_user_id', sa.String(255), nullable=True)
+        )
     
     # Add unique constraint and index
-    op.create_unique_constraint('uq_users_asgardio_user_id', 'users', ['asgardio_user_id'])
-    op.create_index('ix_users_asgardio_user_id', 'users', ['asgardio_user_id'])
+    if not any(
+        constraint.get('column_names') == ['asgardio_user_id']
+        for constraint in existing_unique_constraints
+    ):
+        op.create_unique_constraint('uq_users_asgardio_user_id', 'users', ['asgardio_user_id'])
+
+    if not any(index.get('name') == 'ix_users_asgardio_user_id' for index in existing_indexes):
+        op.create_index('ix_users_asgardio_user_id', 'users', ['asgardio_user_id'])
     
     # Add last_login column
-    op.add_column(
-        'users',
-        sa.Column('last_login', sa.DateTime(timezone=True), nullable=True)
-    )
+    if 'last_login' not in existing_columns:
+        op.add_column(
+            'users',
+            sa.Column('last_login', sa.DateTime(timezone=True), nullable=True)
+        )
     
     # Remove password_hash column (only if it exists - for fresh migrations it won't)
-    try:
+    if 'password_hash' in existing_columns:
         op.drop_column('users', 'password_hash')
-    except:
-        pass
     
     # Update is_verified default to true
-    op.alter_column(
-        'users',
-        'is_verified',
-        existing_type=sa.Boolean(),
-        server_default='true'
-    )
+    if 'is_verified' in existing_columns:
+        op.alter_column(
+            'users',
+            'is_verified',
+            existing_type=sa.Boolean(),
+            server_default='true'
+        )
 
 
 def downgrade() -> None:

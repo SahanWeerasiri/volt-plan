@@ -10,6 +10,8 @@ class BydVehicleOut(BaseModel):
     id: UUID
     model_name: str
     vehicle_type: str | None = None
+    vehicle_category: str | None = None
+    drivetrain_type: str | None = None
     real_world_range_km: float | None = None
     payload_kg: float | None = None
     purchase_price_lkr: float | None = None
@@ -19,10 +21,14 @@ class BydVehicleOut(BaseModel):
 class BydVehicleCreate(BaseModel):
     model_name: str
     vehicle_type: str | None = None
+    vehicle_category: str | None = "BEV"
+    drivetrain_type: str | None = None
     wltp_range_km: float | None = None
     real_world_range_km: float | None = None
     battery_capacity_kwh: float | None = None
     payload_kg: float | None = None
+    fuel_consumption_l_per_100km: float | None = None
+    electric_range_km: float | None = None
     passenger_capacity: int | None = None
     cargo_volume_m3: float | None = None
     base_consumption_kwh_km: float | None = None
@@ -37,10 +43,14 @@ class BydVehicleCreate(BaseModel):
 class BydVehicleUpdate(BaseModel):
     model_name: str | None = None
     vehicle_type: str | None = None
+    vehicle_category: str | None = None
+    drivetrain_type: str | None = None
     wltp_range_km: float | None = None
     real_world_range_km: float | None = None
     battery_capacity_kwh: float | None = None
     payload_kg: float | None = None
+    fuel_consumption_l_per_100km: float | None = None
+    electric_range_km: float | None = None
     passenger_capacity: int | None = None
     cargo_volume_m3: float | None = None
     base_consumption_kwh_km: float | None = None
@@ -284,3 +294,48 @@ class AuditLogOut(BaseModel):
     entity_type: str | None = None
     entity_id: UUID | None = None
     created_at: datetime | None = None
+
+
+class DataProcessingRegisterOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    data_category: str
+    legal_basis: str
+    retention_days: int | None = None
+    processors: str | None = None
+    created_at: datetime | None = None
+    updated_at: datetime | None = None
+
+
+class DataProcessingRegisterCreate(BaseModel):
+    data_category: str
+    legal_basis: str
+    retention_days: int | None = None
+    processors: str | None = None
+
+
+class DataProcessingRegisterUpdate(BaseModel):
+    data_category: str | None = None
+    legal_basis: str | None = None
+    retention_days: int | None = None
+    processors: str | None = None
+
+
+class DataSubjectRequestOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    user_id: UUID
+    request_type: str
+    status: str
+    requested_at: datetime | None = None
+    processed_at: datetime | None = None
+    processed_by: UUID | None = None
+    notes: str | None = None
+    export_payload: dict | None = None
+
+
+class DataSubjectRequestCreate(BaseModel):
+    request_type: str  # export | deletion
+

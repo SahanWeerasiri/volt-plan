@@ -79,6 +79,10 @@ JKH (through John Keells CG Auto) is the authorized distributor for BYD vehicles
 
 Volt-Plan resolves these barriers through data-driven simulation and reporting, converting sales objections into quantified, client-specific insights.
 
+### 2.2.1 Customs / Vehicle Scope Contingency
+
+The platform must be resilient to changes in vehicle import permissions or classification disputes (for example, the BYD import classification dispute). The vehicle database and scoring logic shall support the full BYD portfolio including Battery Electric Vehicles (`BEV`), Plug-In Hybrid Electric Vehicles (`PHEV`), and Hybrid Electric Vehicles (`HEV`). The platform shall allow administrators to activate/deactivate models by `vehicle_category` without code deployments so that commercial teams can react quickly to regulatory changes.
+
 ### 2.3 Product Functions Summary
 
 | Module | Core Function |
@@ -148,6 +152,12 @@ User provisioning, email verification, and role assignment are handled in Asgard
 #### 4.1.2 EV Fleet Configuration
 
 - **FR-A-04:** The system shall allow users to select BYD replacement models from the pre-configured vehicle database.
+ - **FR-A-04:** The system shall allow users to select BYD replacement models from the pre-configured vehicle database.
+ - **FR-A-04a:** The `byd_vehicles` catalogue shall include `vehicle_category` with allowed values `BEV | PHEV | HEV` and a `drivetrain_type` field describing hybrid behaviour (e.g., `series | parallel | mild | plug-in`).
+ - **FR-A-04b:** The system shall apply different cost and emissions calculations depending on `vehicle_category`:
+	 - For `BEV`: charging-only energy cost and grid-emission based CO₂ calculation (existing behaviour).
+	 - For `PHEV`: combined fuel + electric charging costs shall be modelled; CO₂ savings shall reflect the share of electric kilometres vs fuel kilometres (user configurable or default split).
+	 - For `HEV`: fuel-only cost model shall be used; regen recovery factors shall be applied to reduce effective fuel consumption estimates.
 - **FR-A-05:** The system shall allow users to input down payment amount, loan tenure, and select a financing partner from the pre-configured list.
 - **FR-A-06:** The system shall auto-populate EV maintenance cost estimates from the vehicle database upon model selection.
 
@@ -160,6 +170,7 @@ User provisioning, email verification, and role assignment are handled in Asgard
 - **FR-A-11:** The system shall calculate Break-even Point (months), NPV, and IRR of the EV transition.
 - **FR-A-12:** The system shall apply configurable annual escalation rates for diesel price and electricity tariff in multi-year projections.
 - **FR-A-13:** The system shall display monthly cash flow delta (EV cost − diesel cost) for the full projection period.
+- **FR-A-14:** The system shall provide a sensitivity analysis summary for Module A showing how break-even month and NPV change when diesel price is stressed +5% and when electricity tariff is stressed +10%; this output shall be visible on-screen and included in the PDF report.
 
 ### 4.2 Module B — Operational Feasibility Simulator
 
@@ -192,7 +203,7 @@ User provisioning, email verification, and role assignment are handled in Asgard
 #### 4.3.2 PDF Report Generation
 
 - **FR-C-06:** The system shall generate a branded PDF report containing: client details, fleet summary, emissions comparison, carbon credit estimate, SDG alignment, and legal disclaimer.
-- **FR-C-07:** The PDF shall include the JKH logo, client logo (if uploaded), and the version stamps of all data sources used in the calculation.
+- **FR-C-07:** The PDF shall include the JKH logo, client logo (if uploaded), and a final-page "Data Sources Used" section listing every dynamic input, its value, its source, and the date it was last updated by an admin.
 - **FR-C-08:** The system shall store generated reports against the user's account for future download.
 
 ### 4.4 Module D — Fleet Matchmaker
@@ -209,8 +220,16 @@ User provisioning, email verification, and role assignment are handled in Asgard
 - **FR-P-02:** The system shall allow users to save analysis sessions and retrieve them from their account dashboard.
 - **FR-P-03:** The system shall maintain an audit trail for every generated report: user, timestamp, input snapshot, and data version stamps.
 - **FR-P-04:** The admin panel shall allow CRUD operations on the vehicle database, tariff tables, emission factors, financing partners, and charger specifications without requiring code deployment.
-- **FR-P-05:** The system shall display the date of last update for all dynamic reference data (tariffs, emission factor, diesel price, exchange rate) on relevant screens.
+- **FR-P-05:** The system shall display the date of last update for all dynamic reference data (tariffs, emission factor, diesel price, exchange rate) on relevant screens in a persistent, always-visible panel that cannot be dismissed or hidden by the user.
 - **FR-P-06:** The system shall route new leads (via Matchmaker CTA) to the assigned JKH sales representative; if no assigned rep exists for the client, the system shall assign the lead using round-robin rotation across available JKH sales representatives.
+ - **FR-P-07:** The admin panel shall provide filtering and bulk-activation controls for `byd_vehicles` by `vehicle_category` (BEV|PHEV|HEV) so that administrators can quickly deactivate or re-activate classes of vehicles in response to regulatory or commercial events.
+
+### Personal Data Protection (PDPA) Requirements
+
+- **FR-P-09:** The system shall display a clear privacy notice at the point of account registration and in the account settings page describing: which personal data is collected, the lawful basis for processing (consent or legitimate interest), retention period, data subject rights, and contact details for data protection inquiries. The privacy notice wording must be approved by legal counsel prior to public launch.
+- **FR-P-10:** The system shall provide account holders with the ability to request export or deletion of their personal data via the account settings page. Requests shall create a `data_subject_request` record for admin review and processing. Exports shall include a machine-readable snapshot (JSON) of the user's personal data, saved sessions, generated reports, and leads linked to the account.
+
+ - **FR-P-08:** All generated results and PDFs shall include the `vehicle_category` and `drivetrain_type` for each recommended model so corporate clients clearly understand whether a recommendation is BEV, PHEV, or HEV.
 
 ## 5. Non-Functional Requirements
 
@@ -248,6 +267,11 @@ User provisioning, email verification, and role assignment are handled in Asgard
 
 - **NFR-16:** PDF reports shall carry a legal disclaimer that projections are estimates based on stated inputs and published data, and do not constitute financial or legal advice.
 - **NFR-17:** The platform shall comply with Sri Lanka's data protection requirements and JKH's internal data governance policies.
+
+### Data Protection Non-Functional Requirements
+
+- **NFR-17 (expanded):** The platform shall comply with Sri Lanka's Personal Data Protection Act No. 9 of 2022 and JKH's internal data governance policies. Compliance includes: maintaining records of processing activities, honoring data subject rights (access, rectification, deletion), secure export of personal data upon request, and documented retention/erasure schedules.
+- **NFR-18:** The admin panel shall maintain a Data Processing Register recording all categories of personal data collected, the legal basis for processing, retention periods (in days), third-party processors used, and the last review date. The register entries shall be auditable and versioned (using the existing `reference_data_versions` pattern).
 
 ## 6. External Interface Requirements
 
@@ -287,6 +311,17 @@ User provisioning, email verification, and role assignment are handled in Asgard
 | Dynamic Reference Data | Admin (regular updates) | Electricity tariffs, diesel price, emission factors, exchange rate |
 | System-Generated Data | Computed by platform | TCO outputs, SoC results, CO₂ savings, PDF reports |
 | Audit Data | Auto-generated by system | Report ID, timestamp, input snapshot, data version stamps |
+
+#### 7.3 BYD Vehicle Catalogue Fields
+
+The `byd_vehicles` catalogue shall include the following additional fields to support hybrid contingencies and accurate modelling:
+
+- `vehicle_category`: ENUM(`BEV`, `PHEV`, `HEV`) — primary classification used in recommendation and calculation logic.
+- `drivetrain_type`: VARCHAR — descriptive tag for drivetrain architecture (e.g., `series`, `parallel`, `mild`, `plug-in`).
+- `fuel_consumption_l_per_100km` (optional): NUMERIC — required for `PHEV` / `HEV` models to allow fuel-only or mixed-mode cost calculations.
+- `electric_range_km` (optional): NUMERIC — for `PHEV` models to reflect pure-electric range used in mixed-mode calculations.
+
+All generated reports shall snapshot these fields in `data_versions` to ensure historical reproducibility of results.
 
 ### 7.2 Data Retention
 
