@@ -10,6 +10,8 @@ class BydVehicleOut(BaseModel):
     id: UUID
     model_name: str
     vehicle_type: str | None = None
+    vehicle_category: str | None = None
+    drivetrain_type: str | None = None
     real_world_range_km: float | None = None
     payload_kg: float | None = None
     purchase_price_lkr: float | None = None
@@ -19,10 +21,14 @@ class BydVehicleOut(BaseModel):
 class BydVehicleCreate(BaseModel):
     model_name: str
     vehicle_type: str | None = None
+    vehicle_category: str | None = "BEV"
+    drivetrain_type: str | None = None
     wltp_range_km: float | None = None
     real_world_range_km: float | None = None
     battery_capacity_kwh: float | None = None
     payload_kg: float | None = None
+    fuel_consumption_l_per_100km: float | None = None
+    electric_range_km: float | None = None
     passenger_capacity: int | None = None
     cargo_volume_m3: float | None = None
     base_consumption_kwh_km: float | None = None
@@ -37,10 +43,14 @@ class BydVehicleCreate(BaseModel):
 class BydVehicleUpdate(BaseModel):
     model_name: str | None = None
     vehicle_type: str | None = None
+    vehicle_category: str | None = None
+    drivetrain_type: str | None = None
     wltp_range_km: float | None = None
     real_world_range_km: float | None = None
     battery_capacity_kwh: float | None = None
     payload_kg: float | None = None
+    fuel_consumption_l_per_100km: float | None = None
+    electric_range_km: float | None = None
     passenger_capacity: int | None = None
     cargo_volume_m3: float | None = None
     base_consumption_kwh_km: float | None = None

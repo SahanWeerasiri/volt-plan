@@ -21,7 +21,7 @@ router = APIRouter(dependencies=[Depends(get_current_user)])
 @router.get("/vehicles", response_model=list[BydVehicleOut])
 async def list_active_vehicles(db: AsyncSession = Depends(get_db)):
     result = await db.execute(
-        select(BydVehicle).where(BydVehicle.is_active.is_(True)).order_by(BydVehicle.model_name.asc())
+           select(BydVehicle).where(BydVehicle.is_active.is_(True)).order_by(BydVehicle.model_name.asc())
     )
     return result.scalars().all()
 

@@ -2,6 +2,10 @@ export type BYDVehicle = {
 	id: string;
 	model_name: string;
 	vehicle_type: string | null;
+	vehicle_category?: string | null;
+	drivetrain_type?: string | null;
+	fuel_consumption_l_per_100km?: number | null;
+	electric_range_km?: number | null;
 	wltp_range_km?: number | null;
 	real_world_range_km: number | null;
 	battery_capacity_kwh?: number | null;

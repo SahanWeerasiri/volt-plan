@@ -195,7 +195,9 @@ CREATE TABLE users (
 CREATE TABLE byd_vehicles (
     id                      UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     model_name              VARCHAR(255) NOT NULL,
-    vehicle_type            VARCHAR(100),        -- van | truck | bus | pickup
+        vehicle_type            VARCHAR(100),        -- van | truck | bus | pickup
+        vehicle_category        VARCHAR(10) DEFAULT 'BEV', -- BEV | PHEV | HEV
+        drivetrain_type         VARCHAR(50),         -- series | parallel | mild | plug-in
     wltp_range_km           NUMERIC(8,2),        -- official WLTP range
     real_world_range_km     NUMERIC(8,2),        -- WLTP × 0.80 (Sri Lanka discount)
     battery_capacity_kwh    NUMERIC(8,2),
@@ -203,6 +205,9 @@ CREATE TABLE byd_vehicles (
     passenger_capacity      INTEGER,
     cargo_volume_m3         NUMERIC(8,2),
     base_consumption_kwh_km NUMERIC(8,4),        -- kWh per km at rated load
+        -- For PHEV / HEV models
+        fuel_consumption_l_per_100km NUMERIC(8,4),   -- optional, required for PHEV/HEV
+        electric_range_km      NUMERIC(8,2),        -- for PHEV models: pure-electric range
     purchase_price_lkr      NUMERIC(15,2),
     annual_maintenance_lkr  NUMERIC(12,2),
     ideal_use_case          TEXT,
@@ -213,6 +218,22 @@ CREATE TABLE byd_vehicles (
     updated_at              TIMESTAMPTZ DEFAULT now()
 );
 ```
+
+### 2.3 Migration & Implementation Tasks — Hybrid/Category Support
+
+To implement regulatory contingency support for BYD vehicle categories the following tasks are required in the implementation work plan:
+
+- **DB migration (Alembic):** Add `vehicle_category`, `drivetrain_type`, `fuel_consumption_l_per_100km`, and `electric_range_km` columns to `byd_vehicles`. Use `IF NOT EXISTS` semantics in the migration and populate sensible defaults for existing records (e.g., `vehicle_category = 'BEV'`).
+- **ORM model update:** Update `backend/app/models/byd_vehicle.py` to include the new fields and Pydantic schemas in `backend/app/schemas/`.
+- **Service changes:** Update `tco_service.py`, `esg_service.py`, and `matchmaker_service.py` to branch calculation logic by `vehicle_category`:
+    - `BEV`: existing charging-only models.
+    - `PHEV`: compute mixed-mode cost = (electric_km × charging_cost) + (fuel_km × fuel_cost); default split uses `electric_range_km` and user-configurable usage share.
+    - `HEV`: compute fuel-based costs with regen recovery adjustment.
+- **Admin UI:** Add `vehicle_category` and `drivetrain_type` columns to `/admin/vehicles` list view and provide bulk-activation / bulk-deactivation controls and quick-filters for `BEV | PHEV | HEV`.
+- **Frontend:** Ensure Module A, Module C, and Module D display `vehicle_category` on all result cards and include textual explanations in tooltips.
+- **Tests:** Add unit tests for mixed-mode TCO calculations and integration tests covering session snapshotting that includes the new fields in `data_versions`.
+- **Release notes / training:** Update operational runbook and train JKH admin staff on how to deactivate models by category in case of import restrictions.
+
 
 #### `tariff_tables`
 ```sql

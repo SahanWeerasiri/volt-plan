@@ -83,17 +83,69 @@ async def calculate_tco(payload: TcoCalculateRequest, db: AsyncSession = Depends
 		tyre_annual_lkr=diesel.tyre_annual_lkr,
 	)
 
-	monthly_charging = calc_monthly_ev_charging_cost(
-		fleet_size=diesel.fleet_size,
-		daily_distance_km=diesel.daily_distance_km,
-		working_days_month=diesel.working_days_month,
-		base_consumption_kwh_km=float(vehicle.base_consumption_kwh_km or 0),
-		base_rate_per_kwh=float(tariff.base_rate_per_kwh),
-		fuel_adj_surcharge=float(tariff.fuel_adj_surcharge or 0),
-		demand_charge_kva=float(tariff.demand_charge_kva or 0),
-		fixed_charge_month=float(tariff.fixed_charge_month or 0),
-		charger_power_kw=float(charger.power_kw or 0),
-	)
+	# Branch charging/fuel calculations by vehicle category
+	vehicle_category = (vehicle.vehicle_category or "BEV").upper()
+
+	if vehicle_category == "BEV":
+		monthly_charging = calc_monthly_ev_charging_cost(
+			fleet_size=diesel.fleet_size,
+			daily_distance_km=diesel.daily_distance_km,
+			working_days_month=diesel.working_days_month,
+			base_consumption_kwh_km=float(vehicle.base_consumption_kwh_km or 0),
+			base_rate_per_kwh=float(tariff.base_rate_per_kwh),
+			fuel_adj_surcharge=float(tariff.fuel_adj_surcharge or 0),
+			demand_charge_kva=float(tariff.demand_charge_kva or 0),
+			fixed_charge_month=float(tariff.fixed_charge_month or 0),
+			charger_power_kw=float(charger.power_kw or 0),
+		)
+		monthly_fuel = 0.0
+
+	elif vehicle_category == "PHEV":
+		# Estimate electric share from vehicle electric_range_km if available, else default 50%
+		try:
+			electric_range_km = float(vehicle.electric_range_km) if vehicle.electric_range_km is not None else None
+		except Exception:
+			electric_range_km = None
+		if electric_range_km and diesel.daily_distance_km > 0:
+			electric_share = min(1.0, electric_range_km / float(diesel.daily_distance_km))
+		else:
+			electric_share = 0.5
+
+		# Charging cost for electric portion
+		monthly_charging = calc_monthly_ev_charging_cost(
+			fleet_size=diesel.fleet_size,
+			daily_distance_km=diesel.daily_distance_km * electric_share,
+			working_days_month=diesel.working_days_month,
+			base_consumption_kwh_km=float(vehicle.base_consumption_kwh_km or 0),
+			base_rate_per_kwh=float(tariff.base_rate_per_kwh),
+			fuel_adj_surcharge=float(tariff.fuel_adj_surcharge or 0),
+			demand_charge_kva=float(tariff.demand_charge_kva or 0),
+			fixed_charge_month=float(tariff.fixed_charge_month or 0),
+			charger_power_kw=float(charger.power_kw or 0),
+		)
+		# Fuel cost for non-electric portion
+		fuel_consumption = float(vehicle.fuel_consumption_l_per_100km or diesel.fuel_consumption_l100km)
+		diesel_price_lkr = diesel_price_lkr
+		monthly_fuel = (
+			diesel.fleet_size
+			* (diesel.daily_distance_km * (1 - electric_share) / 100.0)
+			* fuel_consumption
+			* diesel.working_days_month
+			* diesel_price_lkr
+		)
+
+	else:  # HEV
+		monthly_charging = 0.0
+		fuel_consumption = float(vehicle.fuel_consumption_l_per_100km or diesel.fuel_consumption_l100km)
+		regen_adjustment = 0.95
+		monthly_fuel = (
+			diesel.fleet_size
+			* (diesel.daily_distance_km / 100.0)
+			* fuel_consumption
+			* diesel.working_days_month
+			* diesel_price_lkr
+			* regen_adjustment
+		)
 
 	base_vehicle_price = float(vehicle.purchase_price_lkr or 0) * diesel.fleet_size
 	down_payment = ev.down_payment_lkr
@@ -107,6 +159,7 @@ async def calculate_tco(payload: TcoCalculateRequest, db: AsyncSession = Depends
 
 	monthly_ev = (
 		monthly_charging
+		+ monthly_fuel
 		+ monthly_repayment
 		+ (diesel.fleet_size * float(vehicle.annual_maintenance_lkr or 0) / 12.0)
 		+ (diesel.fleet_size * diesel.insurance_annual_lkr / 12.0)

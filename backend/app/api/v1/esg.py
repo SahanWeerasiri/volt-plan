@@ -59,6 +59,7 @@ async def calculate_esg(payload: EsgCalculateRequest, db: AsyncSession = Depends
 		working_days=payload.working_days_year,
 		factor=float(diesel_factor.value),
 	)
+	# EV emissions depend on vehicle category (BEV | PHEV | HEV)
 	ev_co2 = calc_ev_emissions(
 		fleet_size=payload.fleet_size,
 		daily_km=payload.daily_distance_km,
@@ -66,6 +67,10 @@ async def calculate_esg(payload: EsgCalculateRequest, db: AsyncSession = Depends
 		working_days=payload.working_days_year,
 		grid_intensity=float(grid_factor.value),
 		solar_pct=payload.solar_contribution_pct,
+		vehicle_category=(vehicle.vehicle_category or "BEV"),
+		fuel_consumption_l100km=float(vehicle.fuel_consumption_l_per_100km or payload.fuel_consumption_l100km),
+		electric_range_km=float(vehicle.electric_range_km or 0) if vehicle.electric_range_km is not None else None,
+		diesel_factor=float(diesel_factor.value),
 	)
 	saved = calc_co2_savings(diesel_co2, ev_co2)
 	trees = calc_trees_equivalent(saved, float(esg_config.trees_equivalent_co2_kg))

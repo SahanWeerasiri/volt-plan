@@ -33,6 +33,10 @@ const Field = ({ label, description, children }: FieldProps) => (
 const initialForm = {
 	model_name: "",
 	vehicle_type: "",
+	vehicle_category: "BEV",
+	drivetrain_type: "",
+	fuel_consumption_l_per_100km: "",
+	electric_range_km: "",
 	wltp_range_km: "",
 	real_world_range_km: "",
 	battery_capacity_kwh: "",
@@ -69,6 +73,10 @@ export const VehicleDBPage = () => {
 		setForm({
 			model_name: vehicle.model_name ?? "",
 			vehicle_type: vehicle.vehicle_type ?? "",
+			vehicle_category: vehicle.vehicle_category ?? "BEV",
+			drivetrain_type: vehicle.drivetrain_type ?? "",
+			fuel_consumption_l_per_100km: String(vehicle.fuel_consumption_l_per_100km ?? ""),
+			electric_range_km: String(vehicle.electric_range_km ?? ""),
 			wltp_range_km: String(vehicle.wltp_range_km ?? ""),
 			real_world_range_km: String(vehicle.real_world_range_km ?? ""),
 			battery_capacity_kwh: String(vehicle.battery_capacity_kwh ?? ""),
@@ -89,6 +97,10 @@ export const VehicleDBPage = () => {
 		const payload = {
 			model_name: form.model_name,
 			vehicle_type: form.vehicle_type || null,
+			vehicle_category: form.vehicle_category || "BEV",
+			drivetrain_type: form.drivetrain_type || null,
+			fuel_consumption_l_per_100km: toNumber(form.fuel_consumption_l_per_100km),
+			electric_range_km: toNumber(form.electric_range_km),
 			wltp_range_km: toNumber(form.wltp_range_km),
 			real_world_range_km: toNumber(form.real_world_range_km),
 			battery_capacity_kwh: toNumber(form.battery_capacity_kwh),
@@ -121,6 +133,27 @@ export const VehicleDBPage = () => {
 				</CardHeader>
 				<CardContent className="space-y-4">
 					<div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+						<Field label="Vehicle category" description="BEV, PHEV or HEV classification for regulatory and calculation logic.">
+							<Select value={form.vehicle_category} onValueChange={(v) => setForm({ ...form, vehicle_category: v })}>
+								<SelectTrigger>
+									<SelectValue placeholder="Category" />
+								</SelectTrigger>
+								<SelectContent>
+									<SelectItem value="BEV">BEV</SelectItem>
+									<SelectItem value="PHEV">PHEV</SelectItem>
+									<SelectItem value="HEV">HEV</SelectItem>
+								</SelectContent>
+							</Select>
+						</Field>
+						<Field label="Drivetrain type" description="Descriptive drivetrain tag (series, parallel, mild, plug-in)">
+							<Input placeholder="e.g. plug-in" value={form.drivetrain_type} onChange={(e) => setForm({ ...form, drivetrain_type: e.target.value })} />
+						</Field>
+						<Field label="Fuel consumption (L/100km)" description="Required for PHEV/HEV models for fuel-based calculations.">
+							<Input placeholder="e.g. 6.5" value={form.fuel_consumption_l_per_100km} onChange={(e) => setForm({ ...form, fuel_consumption_l_per_100km: e.target.value })} />
+						</Field>
+						<Field label="Electric range (km)" description="Pure-electric range for PHEV models used to estimate electric share.">
+							<Input placeholder="e.g. 40" value={form.electric_range_km} onChange={(e) => setForm({ ...form, electric_range_km: e.target.value })} />
+						</Field>
 						<Field label="Model name" description="Display name used across TCO, Matchmaker, and admin listings.">
 							<Input placeholder="e.g. BYD T3" value={form.model_name} onChange={(event) => setForm({ ...form, model_name: event.target.value })} />
 						</Field>
@@ -183,6 +216,42 @@ export const VehicleDBPage = () => {
 					</div>
 
 					<div className="space-y-2">
+						<div className="flex items-center justify-between gap-4">
+							<div className="flex items-center gap-2">
+								<label className="text-sm">Filter:</label>
+								<Select value={undefined} onValueChange={() => { }}>
+									<SelectTrigger>
+										<SelectValue placeholder="All categories" />
+									</SelectTrigger>
+									<SelectContent>
+										<SelectItem value="ALL">All</SelectItem>
+										<SelectItem value="BEV">BEV</SelectItem>
+										<SelectItem value="PHEV">PHEV</SelectItem>
+										<SelectItem value="HEV">HEV</SelectItem>
+									</SelectContent>
+								</Select>
+							</div>
+							<div className="flex gap-2">
+								<Button variant="destructive" onClick={async () => {
+									const target = prompt('Enter category to deactivate (BEV|PHEV|HEV)');
+									if (!target) return;
+									const list = vehicles.filter(v => v.vehicle_category === target);
+									for (const v of list) {
+										await updateVehicle(v.id, { is_active: false });
+									}
+									await load();
+								}}>Deactivate category</Button>
+								<Button variant="ghost" onClick={async () => {
+									const target = prompt('Enter category to activate (BEV|PHEV|HEV)');
+									if (!target) return;
+									const list = vehicles.filter(v => v.vehicle_category === target);
+									for (const v of list) {
+										await updateVehicle(v.id, { is_active: true });
+									}
+									await load();
+								}}>Activate category</Button>
+							</div>
+						</div>
 						{vehicles.map((vehicle) => (
 							<div key={vehicle.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border px-3 py-2">
 								<div>
