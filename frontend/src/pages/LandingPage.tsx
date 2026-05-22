@@ -58,36 +58,14 @@ export const LandingPage = () => {
 						) : null}
 
 						<div className="space-y-3">
-							<Button 
-								className="w-full" 
+							<Button
+								className="w-full"
 								onClick={login}
 								disabled={loading}
 							>
 								{loading ? "Signing in..." : "Sign In with Asgardio"}
 							</Button>
-
-							<div className="relative">
-								<div className="absolute inset-0 flex items-center">
-									<div className="w-full border-t border-muted"></div>
-								</div>
-								<div className="relative flex justify-center text-xs uppercase">
-									<span className="bg-card px-2 text-muted-foreground">Or</span>
-								</div>
-							</div>
-
-							<Button 
-								className="w-full" 
-								variant="outline"
-								onClick={login}
-								disabled={loading}
-							>
-								Create Account
-							</Button>
 						</div>
-
-						<p className="text-xs text-center text-muted-foreground">
-							By signing in, you agree to our Terms of Service and Privacy Policy
-						</p>
 					</CardContent>
 				</Card>
 			</div>
