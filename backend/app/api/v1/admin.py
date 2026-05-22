@@ -17,6 +17,7 @@ from app.models.financing_partner import FinancingPartner
 from app.models.lead import Lead
 from app.models.matchmaker_config import MatchmakerAdjustmentFactors
 from app.models.reference_data_config import ReferenceDataConfig
+from app.models.session_access_log import SessionAccessLog
 from app.models.simulator_config import SimulatorAdjustmentFactors
 from app.models.reference_data_version import ReferenceDataVersion
 from app.models.tariff_table import TariffTable
@@ -892,6 +893,16 @@ async def get_client_session(
             "session_name": session.session_name,
             "module": session.module,
         },
+    )
+    db.add(
+        SessionAccessLog(
+            admin_user_id=current_user.id,
+            client_user_id=owner.id,
+            session_id=session.id,
+            session_name=session.session_name,
+            module=session.module,
+            reason=payload.reason.strip(),
+        )
     )
     await db.commit()
     return session
