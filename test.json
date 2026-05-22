@@ -1,0 +1,240 @@
+{
+    "fetched_at": "2026-05-22T10:12:50.525971+00:00",
+    "volt_plan_data_version": "2.0",
+    "staleness_alert": {
+        "sources_requiring_admin_review": [
+            "pucsl_tariff",
+            "vcm_price"
+        ],
+        "alert": "⚠️  Sources requiring admin review: pucsl_tariff, vcm_price. Please update these values in the Volt-Plan admin panel.",
+        "staleness_threshold_days": 45,
+        "note": "If any source has not been successfully fetched or manually confirmed within 45 days, the Volt-Plan admin dashboard must display a yellow staleness warning banner on all affected modules (per implementation plan NFR extension)."
+    },
+    "exchange_rate": {
+        "source": "ExchangeRate-API (open.er-api.com)",
+        "status": "ok",
+        "usd_to_lkr": 338.801,
+        "base": "USD",
+        "provider_updated_at": "Fri, 22 May 2026 00:02:32 +0000",
+        "fetched_at": "2026-05-22T10:12:44.792379+00:00"
+    },
+    "diesel_price": {
+        "source": "GitHub: datasets/oil-prices (brent-daily.csv)",
+        "status": "ok",
+        "brent_crude_usd_per_barrel": 116.73,
+        "brent_date": "2026-05-18",
+        "usd_to_lkr_used": 338.801,
+        "formula": "(brent / 158.987 litres_per_barrel) * usd_lkr * 0.170326 refining_factor + 247.63 fixed_tax_margin_lkr",
+        "diesel_price_lkr_per_litre_estimated": 290.0,
+        "currency": "LKR",
+        "warning": "This is a formula-based ESTIMATE derived from the Brent crude spot price.  It is NOT the official CEYPETCO pump price.  Accuracy: ±Rs 4/litre for Brent in the 60–120 USD/bbl range. At Brent >130 USD/bbl the government stabilisation fund may cap retail prices, causing overestimation.  Admin must verify against the latest CEYPETCO announcement at ceypetco.gov.lk and update the platform if the confirmed price differs by more than Rs 5/litre.  To recalibrate: set DIESEL_FIXED_TAX_MARGIN_LKR = confirmed_price - (current_brent/158.987)*current_lkr*0.170326",
+        "ceypetco_announcement_url": "https://www.ceypetco.gov.lk",
+        "fetched_at": "2026-05-22T10:12:47.029372+00:00"
+    },
+    "pucsl_tariff": {
+        "source": "PUCSL (pucsl.gov.lk)",
+        "status": "fallback",
+        "parse_method": "S4_last_known_fallback",
+        "revision_page_scraped": "https://www.pucsl.gov.lk/electricity-tariff-revision-2026-may/",
+        "tariff_categories": {
+            "GP": {
+                "name": "General Purpose",
+                "applicable_to": "Commercial EV depots <42 kVA demand",
+                "volt_plan_usage": "Small fleet depots (up to ~15 vehicles)",
+                "fixed_charge_lkr_per_month": 250.0,
+                "energy_charge_lkr_per_kwh": 45.0,
+                "demand_charge_lkr_per_kva_month": 0.0,
+                "fuel_adjustment_surcharge_pct": 10.0
+            },
+            "LP": {
+                "name": "Large Power",
+                "applicable_to": "Commercial EV depots >42 kVA demand",
+                "volt_plan_usage": "Medium–large fleet depots (15–60 vehicles)",
+                "fixed_charge_lkr_per_month": 1500.0,
+                "energy_charge_lkr_per_kwh": 40.0,
+                "demand_charge_lkr_per_kva_month": 1500.0,
+                "fuel_adjustment_surcharge_pct": 10.0
+            },
+            "IL": {
+                "name": "Industrial Large",
+                "applicable_to": "Industrial / logistics facilities",
+                "volt_plan_usage": "Large logistics and manufacturing fleet depots",
+                "fixed_charge_lkr_per_month": 3000.0,
+                "energy_charge_lkr_per_kwh": 36.0,
+                "demand_charge_lkr_per_kva_month": 1800.0,
+                "fuel_adjustment_surcharge_pct": 10.0
+            }
+        },
+        "publications_found": 33,
+        "publications": [
+            {
+                "title": "Tariff",
+                "url": "https://www.pucsl.gov.lk/electricity/tariff/"
+            },
+            {
+                "title": "Public Consultation",
+                "url": "https://www.pucsl.gov.lk/electricity/tariff/public-consultation/"
+            },
+            {
+                "title": "Information Officer",
+                "url": "https://www.pucsl.gov.lk/electricity/information-seeker/"
+            },
+            {
+                "title": "Electricity",
+                "url": "https://www.pucsl.gov.lk/electricity/"
+            },
+            {
+                "title": "Overview",
+                "url": "https://www.pucsl.gov.lk/electricity/consumer/"
+            },
+            {
+                "title": "Complaints",
+                "url": "https://www.pucsl.gov.lk/electricity/consumer/complaints/"
+            },
+            {
+                "title": "Electricity Bill Calculator",
+                "url": "https://www.pucsl.gov.lk/electricity/electricity-bill-calculator/domestic/"
+            },
+            {
+                "title": "Domestic Solar Power",
+                "url": "https://www.pucsl.gov.lk/electricity/consumer/domestic-solar-power/"
+            },
+            {
+                "title": "Approved Tariff",
+                "url": "https://www.pucsl.gov.lk/electricity-tariff-revision-2026-may/"
+            },
+            {
+                "title": "Allowed Charges",
+                "url": "https://www.pucsl.gov.lk/electricity/tariff/allowed-charges/"
+            },
+            {
+                "title": "End User Tariff Decisions",
+                "url": "https://www.pucsl.gov.lk/end-user-tariff-decisions/"
+            },
+            {
+                "title": "Bulk Supply Transaction Account",
+                "url": "https://www.pucsl.gov.lk/electricity/tariff/transaction-bulk-supply-accounts/"
+            },
+            {
+                "title": "Tariff Methodologies",
+                "url": "https://www.pucsl.gov.lk/electricity/tariff/tariff-methodologies/"
+            },
+            {
+                "title": "Decisions and Orders",
+                "url": "https://www.pucsl.gov.lk/electricity/tariff/decisions-and-orders/"
+            },
+            {
+                "title": "Overview",
+                "url": "https://www.pucsl.gov.lk/electricity/licensee/"
+            }
+        ],
+        "admin_notes": {
+            "action_required": true,
+            "message": "⚠️  Tariff rates could not be automatically parsed from PUCSL. Last-known values shown. Admin must verify at: https://www.pucsl.gov.lk/electricity-tariff-revision-2026-may/",
+            "fields_to_update_in_admin_panel": [
+                "electricity_tariff_lkr_per_kwh (per category)",
+                "demand_charge_lkr_per_kva_per_month (per category)",
+                "fixed_charge_lkr_per_month (per category)",
+                "fuel_adjustment_surcharge_pct"
+            ]
+        },
+        "fetched_at": "2026-05-22T10:12:48.657347+00:00"
+    },
+    "grid_emission": {
+        "source": "OWID energy dataset (GitHub: owid/energy-data)",
+        "status": "ok",
+        "latest_year": "2025",
+        "carbon_intensity_elec_kg_co2_per_kwh": 0.3293,
+        "fossil_share_elec_pct": 38.377,
+        "historical_trend_last_6_years": [
+            {
+                "year": "2020",
+                "carbon_intensity_elec_g_co2_per_kwh": 512.73,
+                "carbon_intensity_elec_kg_co2_per_kwh": 0.5127,
+                "fossil_share_elec_pct": 64.424
+            },
+            {
+                "year": "2021",
+                "carbon_intensity_elec_g_co2_per_kwh": 418.05,
+                "carbon_intensity_elec_kg_co2_per_kwh": 0.4181,
+                "fossil_share_elec_pct": 50.6
+            },
+            {
+                "year": "2022",
+                "carbon_intensity_elec_g_co2_per_kwh": 410.15,
+                "carbon_intensity_elec_kg_co2_per_kwh": 0.4101,
+                "fossil_share_elec_pct": 49.672
+            },
+            {
+                "year": "2023",
+                "carbon_intensity_elec_g_co2_per_kwh": 417.33,
+                "carbon_intensity_elec_kg_co2_per_kwh": 0.4173,
+                "fossil_share_elec_pct": 51.434
+            },
+            {
+                "year": "2024",
+                "carbon_intensity_elec_g_co2_per_kwh": 378.44,
+                "carbon_intensity_elec_kg_co2_per_kwh": 0.3784,
+                "fossil_share_elec_pct": 44.757
+            },
+            {
+                "year": "2025",
+                "carbon_intensity_elec_g_co2_per_kwh": 329.28,
+                "carbon_intensity_elec_kg_co2_per_kwh": 0.3293,
+                "fossil_share_elec_pct": 38.377
+            }
+        ],
+        "sea_sri_lanka_reference": {
+            "value_kg_co2_per_kwh": "0.60–0.65",
+            "source": "Sustainable Energy Authority Sri Lanka (annual publication)",
+            "note": "SEA's figure uses a different accounting methodology (includes transmission losses, uses national average emission factor across all generation types).  Use the SEA value for regulatory ESG reporting; use OWID for cross-validation."
+        },
+        "platform_recommendation": "Use SEA value (0.60–0.65 kg CO2/kWh) for Volt-Plan ESG calculations as it aligns with Sri Lankan regulatory reporting standards. OWID reports 0.3293 kg CO2/kWh for 2025 as a cross-reference. Trend shows improvement as fossil share falls (38.377% in 2025).",
+        "fetched_at": "2026-05-22T10:12:49.995077+00:00"
+    },
+    "vcm_price": {
+        "source": "Static VCM reference (Gold Standard / Verra VCS 2024-2025)",
+        "status": "indicative",
+        "admin_action_required": "This is a STATIC REFERENCE RANGE, not a live price. Admin must update the VCM price monthly from: Gold Standard marketplace (marketplace.goldstandard.org) or Verra VCS registry (registry.verra.org).",
+        "vcm_price_ranges_usd_per_tonne_co2e": {
+            "redd_plus_usd_per_tonne": {
+                "low": 3,
+                "high": 8,
+                "typical": 5.5
+            },
+            "renewable_energy_usd_per_tonne": {
+                "low": 2,
+                "high": 6,
+                "typical": 4.0
+            },
+            "gold_standard_premium_usd_per_tonne": {
+                "low": 8,
+                "high": 18,
+                "typical": 12.0
+            },
+            "south_asia_fleet_ev_project_usd_per_tonne": {
+                "low": 5,
+                "high": 15,
+                "typical": 8.0,
+                "basis": "EV fleet displacement projects in South Asia with SDG co-benefits typically qualify for Gold Standard or VCS methodology VM0038 (Avoided Emissions from Transport)."
+            }
+        },
+        "platform_recommended_value": {
+            "value_usd_per_tonne": 8.0,
+            "basis": "South Asia EV fleet project midpoint (indicative, 2025)",
+            "convert_to_lkr_note": "Multiply by USD/LKR rate from exchange_rate field. E.g. at 338 LKR/USD: Rs 2,704 per tonne CO2e avoided."
+        },
+        "references": [
+            "Ecosystem Marketplace, State of the Voluntary Carbon Markets 2024",
+            "Gold Standard Annual Review 2024",
+            "Verra VCS methodology VM0038 (Avoided Emissions from Transport)",
+            "MSCI Carbon Markets Monitor Q4 2024"
+        ],
+        "brent_oil_context": {
+            "brent_usd_per_barrel": 116.73,
+            "date": "2026-05-18",
+            "note": "Higher oil prices generally support higher voluntary carbon credit demand as EV/renewable projects become more economically attractive to buyers."
+        },
+        "fetched_at": "2026-05-22T10:12:50.524088+00:00"
+    }
+}

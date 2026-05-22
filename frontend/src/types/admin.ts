@@ -119,6 +119,16 @@ export type AdminSession = {
 	is_assigned_client_session?: boolean;
 };
 
+export type ReferenceSyncFinding = {
+	key: string;
+	label: string;
+	action: string;
+	status: "ok" | "review" | "warning" | "info";
+	summary: string;
+	details?: Record<string, unknown> | null;
+	observed_at?: string | null;
+};
+
 export type SimulatorConfig = {
 	id?: string;
 	payload_factor_pct: number;

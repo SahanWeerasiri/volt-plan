@@ -7,7 +7,7 @@ from app.core.dependencies import get_current_user
 from app.schemas.admin import DataSubjectRequestCreate, DataSubjectRequestOut
 from app.schemas.common import DataAccessLogOut
 from app.models.data_subject_request import DataSubjectRequest
-from app.models.audit_log import AuditLog
+from app.models.session_access_log import SessionAccessLog
 from app.models.user import User
 from sqlalchemy import select
 
@@ -48,27 +48,24 @@ async def my_data_requests(db: AsyncSession = Depends(get_db), current_user: obj
 @router.get("/account/data-access-log", response_model=list[DataAccessLogOut])
 async def my_data_access_log(db: AsyncSession = Depends(get_db), current_user: object = Depends(get_current_user)):
     result = await db.execute(
-        select(AuditLog, User)
-        .join(User, User.id == AuditLog.user_id)
-        .where(AuditLog.action == "admin_session_access")
-        .order_by(AuditLog.created_at.desc())
+        select(SessionAccessLog, User)
+        .join(User, User.id == SessionAccessLog.admin_user_id)
+        .where(SessionAccessLog.client_user_id == current_user.id)
+        .order_by(SessionAccessLog.accessed_at.desc())
     )
     entries: list[DataAccessLogOut] = []
-    for audit_log, admin_user in result.all():
-        metadata = audit_log.metadata_json or {}
-        if str(metadata.get("target_user_id")) != str(current_user.id):
-            continue
+    for access_log, admin_user in result.all():
         entries.append(
             DataAccessLogOut(
                 admin_user_id=admin_user.id,
                 admin_email=admin_user.email,
                 client_user_id=current_user.id,
                 client_email=getattr(current_user, "email", None),
-                session_id=audit_log.entity_id,
-                session_name=metadata.get("session_name"),
-                module=metadata.get("module"),
-                reason=metadata.get("reason", ""),
-                accessed_at=audit_log.created_at,
+                session_id=access_log.session_id,
+                session_name=access_log.session_name,
+                module=access_log.module,
+                reason=access_log.reason,
+                accessed_at=access_log.accessed_at,
             )
         )
     return entries

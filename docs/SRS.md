@@ -231,6 +231,7 @@ User provisioning, email verification, and role assignment are handled in Asgard
 - **FR-P-14:** All primary input forms shall implement inline validation with contextual error messages and guidance; when a user enters a value that would clearly fail a module threshold, the system shall explain the issue in plain language and suggest the next action.
 - **FR-P-15:** Admin users shall not have default access to individual client session data content. Admin access shall be limited to user account management, system health data, and aggregate analytics unless a logged justification is provided for a specific client session.
 - **FR-P-16:** All simulation outputs and admin configuration screens shall surface calibration provenance for the operational simulator, including the current calibration version and the latest validation status, so users can distinguish between calculated estimates and pre-launch test evidence.
+- **FR-P-17:** The platform shall execute an automated reference-data refresh at server startup and once every 24 hours to update machine-fetchable values (including USD/LKR exchange rate and diesel estimate) and log each run in the audit trail.
 
 ### Personal Data Protection (PDPA) Requirements
 
@@ -281,6 +282,7 @@ User provisioning, email verification, and role assignment are handled in Asgard
 - **NFR-17 (expanded):** The platform shall comply with Sri Lanka's Personal Data Protection Act No. 9 of 2022 and JKH's internal data governance policies. Compliance includes: maintaining records of processing activities, honoring data subject rights (access, rectification, deletion), secure export of personal data upon request, and documented retention/erasure schedules.
 - **NFR-18:** The admin panel shall maintain a Data Processing Register recording all categories of personal data collected, the legal basis for processing, retention periods (in days), third-party processors used, and the last review date. The register entries shall be auditable and versioned (using the existing `reference_data_versions` pattern).
 - **NFR-19:** All admin access to individual client session data shall generate an audit log entry including the admin's user ID, the client's user ID, the timestamp, and a mandatory reason field; the client shall be able to view this access record in account settings.
+- **NFR-20:** Dynamic reference data monitoring shall enforce a 45-day staleness threshold. If any critical source cannot be automatically confirmed within 45 days, the platform shall generate an admin-visible warning and persist a staleness alert record in the audit trail for follow-up.
 
 ## 6. External Interface Requirements
 

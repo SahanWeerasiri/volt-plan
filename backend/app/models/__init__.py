@@ -10,6 +10,7 @@ from app.models.matchmaker_config import MatchmakerAdjustmentFactors
 from app.models.reference_data_config import ReferenceDataConfig
 from app.models.reference_data_version import ReferenceDataVersion
 from app.models.saved_session import SavedSession
+from app.models.session_access_log import SessionAccessLog
 from app.models.simulator_config import SimulatorAdjustmentFactors
 from app.models.tariff_table import TariffTable
 from app.models.user import User
@@ -29,6 +30,7 @@ __all__ = [
 	"ReferenceDataConfig",
 	"ReferenceDataVersion",
 	"SavedSession",
+	"SessionAccessLog",
 	"SimulatorAdjustmentFactors",
 	"TariffTable",
 	"User",

@@ -42,7 +42,7 @@
 - 1.4 — Personal Data Protection Act compliance superficially addressed - Done
 - 2.1 — Free tool creates a permanent credibility trap (buyer power) - Not relavant for now (user getting know about the admin configs- should be in the each module,and the PDF)
 - 2.2 — First-mover window has no formalised competitive monitoring - Not relavant for now
-- 3.1 — Manual data update dependency is a platform-threatening vulnerability
+- 3.1 — Manual data update dependency is a platform-threatening vulnerability - Done
 - 3.2 — No direct revenue model makes long-term investment justification impossible - Not relavant for now
 - 3.3 — JKCG sales team commercial fleet readiness not scoped - Done
 - 4.1 — No solution for post-conversion anxiety (Value Proposition gap) - Keep it as future task
@@ -53,16 +53,16 @@
 - 9.1 — SOM projections have no bottoms-up sales capacity validation - Done
 - 11.1 — Multi-module complexity understates Perceived Ease of Use risk - Done
 - 11.2 — Innovator client pilot strategy not operationalised - No need
-- 12.1 — SoC mitigation is insufficient (safety margin toggle is not a fix)
-- 12.2 — Data privacy breach under-rated for B2B context
+- 12.1 — SoC mitigation is insufficient (safety margin toggle is not a fix) - About testing
+- 12.2 — Data privacy breach under-rated for B2B context - Done
 - 12.3 — Key staff turnover rated too low - Done, in the Guide
-- 13.1 — International benchmark learnings not translated into feature requirements
-- 14.1 — BYD vehicle data dependency not formally managed
-- 14.2 — PUCSL and CEB treated as passive data providers only
-- 15.1 — FR-P-01: Registration insufficiently enforced for B2B access
-- 16.1 — NFR-03: No load test specification
-- 16.2 — NFR-09: 99.5% uptime target has no monitoring or incident response
-- 16.3 — No performance requirement for the admin panel
-- 17.1 — Google Drive PDF storage is not enterprise-grade
-- 17.2 — Round-robin lead routing has no fairness or load balancing
-- 17.4 — Audit log entity_id field not handling all action types consistently
+- 13.1 — International benchmark learnings not translated into feature requirements - not relavant for now
+- 14.1 — BYD vehicle data dependency not formally managed - not relavant now
+- 14.2 — PUCSL and CEB treated as passive data providers only - About automation, not needed for now.
+- 15.1 — FR-P-01: Registration insufficiently enforced for B2B access - Already done with Asgardio
+- 16.1 — NFR-03: No load test specification - About testing
+- 16.2 — NFR-09: 99.5% uptime target has no monitoring or incident response - About testing
+- 16.3 — No performance requirement for the admin panel - Not much admin configs, so no need of this
+- 17.1 — Google Drive PDF storage is not enterprise-grade - But with more enterprises, all are done in the internal drives
+- 17.2 — Round-robin lead routing has no fairness or load balancing - For now this is good
+- 17.4 — Audit log entity_id field not handling all action types consistently - Having some is enough for now

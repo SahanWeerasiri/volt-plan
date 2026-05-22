@@ -17,6 +17,7 @@ from app.models.financing_partner import FinancingPartner
 from app.models.lead import Lead
 from app.models.matchmaker_config import MatchmakerAdjustmentFactors
 from app.models.reference_data_config import ReferenceDataConfig
+from app.models.session_access_log import SessionAccessLog
 from app.models.simulator_config import SimulatorAdjustmentFactors
 from app.models.reference_data_version import ReferenceDataVersion
 from app.models.tariff_table import TariffTable
@@ -54,6 +55,7 @@ from app.schemas.admin import (
     DataSubjectRequestOut,
     DataSubjectRequestCreate,
     SessionAccessRequest,
+    ReferenceSyncFindingOut,
 )
 from app.services.audit_service import log as log_audit
 from app.models.saved_session import SavedSession
@@ -859,6 +861,108 @@ async def list_sessions(db: AsyncSession = Depends(get_db)):
     ]
 
 
+def _build_reference_sync_finding(log: AuditLog) -> ReferenceSyncFindingOut:
+    metadata = log.metadata_json or {}
+
+    if log.action == "auto_reference_sync":
+        exchange_rate = metadata.get("exchange_rate") or {}
+        diesel_price = metadata.get("diesel_price") or {}
+        grid_emission = metadata.get("grid_emission") or {}
+        vcm_price = metadata.get("vcm_price") or {}
+        summary_parts = []
+        if exchange_rate.get("usd_to_lkr") is not None:
+            summary_parts.append(f"USD/LKR at {exchange_rate['usd_to_lkr']}")
+        if diesel_price.get("diesel_price_lkr_per_litre_estimated") is not None:
+            summary_parts.append(
+                f"Diesel estimated at {diesel_price['diesel_price_lkr_per_litre_estimated']} LKR/litre"
+            )
+        if grid_emission.get("carbon_intensity_elec_kg_co2_per_kwh") is not None:
+            summary_parts.append(
+                f"Grid intensity {grid_emission['carbon_intensity_elec_kg_co2_per_kwh']} kg CO2/kWh"
+            )
+        if not summary_parts:
+            summary_parts.append("Reference sync completed")
+        return ReferenceSyncFindingOut(
+            key="auto_reference_sync",
+            label="Reference data sync",
+            action=log.action,
+            status="ok",
+            summary="; ".join(summary_parts),
+            details={
+                "payload_version": metadata.get("payload_version"),
+                "updated_fields": metadata.get("updated_fields"),
+                "exchange_rate": exchange_rate,
+                "diesel_price": diesel_price,
+                "pucsl_tariff": metadata.get("pucsl_tariff") or {},
+                "grid_emission": grid_emission,
+                "vcm_price": vcm_price,
+                "staleness_alert": metadata.get("staleness_alert") or {},
+                "fetched_at": metadata.get("fetched_at"),
+            },
+            observed_at=log.created_at,
+        )
+
+    if log.action == "tariff_change_detection":
+        publications = metadata.get("publications_preview") or []
+        return ReferenceSyncFindingOut(
+            key="tariff_change_detection",
+            label="PUCSL tariff change detection",
+            action=log.action,
+            status="review",
+            summary=f"{metadata.get('relevant_publications_found', 0)} tariff-related publications found; manual confirmation still required.",
+            details={
+                "publications_preview": publications,
+                "note": metadata.get("note"),
+                "tariff_admin_panel_reminder": metadata.get("tariff_admin_panel_reminder"),
+                "fetched_at": metadata.get("fetched_at"),
+            },
+            observed_at=log.created_at,
+        )
+
+    if log.action == "reference_sync_staleness_alert":
+        pucsl_tariff = metadata.get("pucsl_tariff") or {}
+        return ReferenceSyncFindingOut(
+            key="reference_sync_staleness_alert",
+            label="Reference data staleness alert",
+            action=log.action,
+            status="warning",
+            summary=str(metadata.get("alert") or "Reference data requires review."),
+            details={
+                "sources_requiring_admin_review": metadata.get("sources_requiring_admin_review"),
+                "threshold_days": metadata.get("threshold_days"),
+                "pucsl_tariff": pucsl_tariff,
+                "fetched_at": metadata.get("fetched_at"),
+            },
+            observed_at=log.created_at,
+        )
+
+    return ReferenceSyncFindingOut(
+        key=log.action or "unknown",
+        label=log.entity_type or "Automation event",
+        action=log.action or "unknown",
+        status="info",
+        summary=metadata.get("note") or "Automation event recorded.",
+        details=metadata,
+        observed_at=log.created_at,
+    )
+
+
+@router.get("/reference-sync-findings", response_model=ReferenceSyncFindingOut | None)
+async def list_reference_sync_findings(db: AsyncSession = Depends(get_db)):
+    result = await db.execute(
+        select(AuditLog)
+        .where(
+            AuditLog.action.in_(
+                ["auto_reference_sync", "tariff_change_detection", "reference_sync_staleness_alert"]
+            )
+        )
+        .order_by(AuditLog.created_at.desc())
+        .limit(1)
+    )
+    latest = result.scalar_one_or_none()
+    return _build_reference_sync_finding(latest) if latest else None
+
+
 @router.post("/sessions/{session_id}/access", response_model=SavedSessionOut)
 async def get_client_session(
     session_id: str,
@@ -892,6 +996,16 @@ async def get_client_session(
             "session_name": session.session_name,
             "module": session.module,
         },
+    )
+    db.add(
+        SessionAccessLog(
+            admin_user_id=current_user.id,
+            client_user_id=owner.id,
+            session_id=session.id,
+            session_name=session.session_name,
+            module=session.module,
+            reason=payload.reason.strip(),
+        )
     )
     await db.commit()
     return session
