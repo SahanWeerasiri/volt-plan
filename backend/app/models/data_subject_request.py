@@ -1,6 +1,6 @@
 import uuid
 
-from sqlalchemy import Column, String, DateTime, ForeignKey
+from sqlalchemy import JSON, Boolean, Column, String, DateTime, ForeignKey
 from sqlalchemy.sql import func
 from sqlalchemy.dialects.postgresql import UUID as PGUUID
 
@@ -18,3 +18,13 @@ class DataSubjectRequest(Base):
     processed_at = Column(DateTime(timezone=True), nullable=True)
     processed_by = Column(PGUUID(as_uuid=True), ForeignKey("users.id"), nullable=True)
     notes = Column(String(2000), nullable=True)
+    export_payload = Column(JSON, nullable=True)
+    drive_queue_status = Column(String(30), nullable=False, default="none")
+    drive_file_name = Column(String(255), nullable=True)
+    drive_file_id = Column(String(255), nullable=True)
+    drive_download_url = Column(String(2048), nullable=True)
+    drive_uploaded_at = Column(DateTime(timezone=True), nullable=True)
+    link_expires_at = Column(DateTime(timezone=True), nullable=True)
+    downloaded_at = Column(DateTime(timezone=True), nullable=True)
+    drive_deleted_at = Column(DateTime(timezone=True), nullable=True)
+    cleanup_attempted = Column(Boolean, nullable=False, default=False)

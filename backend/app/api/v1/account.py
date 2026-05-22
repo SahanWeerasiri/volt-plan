@@ -1,3 +1,5 @@
+from datetime import datetime, timezone
+
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
@@ -9,7 +11,7 @@ from app.schemas.common import DataAccessLogOut
 from app.models.data_subject_request import DataSubjectRequest
 from app.models.session_access_log import SessionAccessLog
 from app.models.user import User
-from sqlalchemy import select
+from app.services.audit_service import log as log_audit
 
 
 router = APIRouter()
@@ -22,6 +24,14 @@ async def request_data_export(payload: DataSubjectRequestCreate, db: AsyncSessio
     req = DataSubjectRequest(user_id=current_user.id, request_type="export", status="pending")
     db.add(req)
     await db.flush()
+    await log_audit(
+        db,
+        str(current_user.id),
+        action="data_export_submitted",
+        entity_type="data_export_request",
+        entity_id=str(req.id),
+        metadata={"request_type": "export"},
+    )
     await db.commit()
     await db.refresh(req)
     return req
@@ -34,6 +44,47 @@ async def request_data_deletion(payload: DataSubjectRequestCreate, db: AsyncSess
     req = DataSubjectRequest(user_id=current_user.id, request_type="deletion", status="pending")
     db.add(req)
     await db.flush()
+    await db.commit()
+    await db.refresh(req)
+    return req
+
+
+@router.post("/account/data-export-requests/{request_id}/confirm-download", response_model=DataSubjectRequestOut)
+async def confirm_data_export_download(
+    request_id: str,
+    db: AsyncSession = Depends(get_db),
+    current_user: object = Depends(get_current_user),
+):
+    result = await db.execute(
+        select(DataSubjectRequest).where(
+            DataSubjectRequest.id == request_id,
+            DataSubjectRequest.user_id == current_user.id,
+            DataSubjectRequest.request_type == "export",
+        )
+    )
+    req = result.scalar_one_or_none()
+    if not req:
+        raise HTTPException(status_code=404, detail="Export request not found")
+    if not req.drive_download_url:
+        raise HTTPException(status_code=400, detail="Export link is not available yet")
+    if req.link_expires_at and req.link_expires_at <= datetime.now(timezone.utc):
+        raise HTTPException(status_code=410, detail="Export link has expired")
+
+    req.downloaded_at = datetime.now(timezone.utc)
+    if req.status in {"approved", "pending"}:
+        req.status = "completed"
+
+    await log_audit(
+        db,
+        str(current_user.id),
+        action="data_export_download_confirmed",
+        entity_type="data_export_request",
+        entity_id=str(req.id),
+        metadata={
+            "downloaded_at": req.downloaded_at.isoformat() if req.downloaded_at else None,
+            "admin_id": str(req.processed_by) if req.processed_by else None,
+        },
+    )
     await db.commit()
     await db.refresh(req)
     return req

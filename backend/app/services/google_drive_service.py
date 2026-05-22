@@ -171,6 +171,23 @@ def upload_pdf(file_name: str, pdf_bytes: bytes) -> str:
     return file_id
 
 
+def upload_json(file_name: str, payload: dict) -> tuple[str, str]:
+    service = authenticate_google_api("drive")
+    file_metadata = {"name": file_name, "mimeType": "application/json"}
+    if settings.GOOGLE_DRIVE_FOLDER_ID:
+        file_metadata["parents"] = [settings.GOOGLE_DRIVE_FOLDER_ID]
+
+    content = json.dumps(payload, ensure_ascii=False, indent=2).encode("utf-8")
+    media = MediaIoBaseUpload(io.BytesIO(content), mimetype="application/json", resumable=False)
+    created = service.files().create(body=file_metadata, media_body=media, fields="id").execute()
+    file_id = created.get("id")
+    if not file_id:
+        raise RuntimeError("Google Drive did not return a file id on JSON upload")
+
+    _ensure_public_download(service, file_id)
+    return file_id, get_file_download_url(file_id)
+
+
 def get_file_download_url(file_id: str) -> str:
     service = authenticate_google_api("drive")
     _ensure_public_download(service, file_id)
@@ -187,3 +204,8 @@ def _ensure_public_download(service, file_id: str) -> None:
 
 def _fallback_download_link(file_id: str) -> str:
     return f"https://drive.google.com/uc?export=download&id={file_id}"
+
+
+def delete_file(file_id: str) -> None:
+    service = authenticate_google_api("drive")
+    service.files().delete(fileId=file_id).execute()

@@ -107,6 +107,14 @@ export type DataSubjectRequest = {
 	processed_at?: string | null;
 	processed_by?: string | null;
 	notes?: string | null;
+	drive_queue_status?: string | null;
+	drive_file_name?: string | null;
+	drive_file_id?: string | null;
+	drive_download_url?: string | null;
+	drive_uploaded_at?: string | null;
+	link_expires_at?: string | null;
+	downloaded_at?: string | null;
+	drive_deleted_at?: string | null;
 }
 
 export const listDataProcessingRegister = (): Promise<DataProcessingRegister[]> => apiRequest("/admin/data-processing-register");

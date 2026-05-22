@@ -9,3 +9,6 @@ dist/
 node_modules/
 frontend/dist/
 .DS_Store
+
+# Drive token
+token.json

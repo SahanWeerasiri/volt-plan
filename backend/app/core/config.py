@@ -33,6 +33,8 @@ class Settings(BaseSettings):
     ENVIRONMENT: str = "development"
     FRONTEND_APP_URL: str = "http://localhost:5173"
     CORS_ORIGINS: List[str] = []
+    DATA_EXPORT_LINK_EXPIRY_HOURS: int = 1
+    DATA_EXPORT_QUEUE_POLL_SECONDS: int = 300
 
     def __init__(self, **data):
         super().__init__(**data)

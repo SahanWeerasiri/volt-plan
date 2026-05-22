@@ -8,6 +8,9 @@ export default function DataProtectionPage() {
     const [registers, setRegisters] = useState<DataProcessingRegister[]>([]);
     const [requests, setRequests] = useState<DataSubjectRequest[]>([]);
 
+    const exportQueue = requests.filter((request) => request.request_type === "export");
+    const deletionQueue = requests.filter((request) => request.request_type === "deletion");
+
     const load = async () => {
         setRegisters(await listDataProcessingRegister());
         setRequests(await listDataRequests());
@@ -16,18 +19,7 @@ export default function DataProtectionPage() {
     useEffect(() => { load(); }, []);
 
     const handleProcess = async (id: string) => {
-        const res = await processDataRequest(id, "complete");
-        // if export payload returned, download it
-        // @ts-ignore
-        if (res.export_payload) {
-            const blob = new Blob([JSON.stringify(res.export_payload, null, 2)], { type: 'application/json' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = `voltplan_export_${id}.json`;
-            a.click();
-            URL.revokeObjectURL(url);
-        }
+        await processDataRequest(id, "complete");
         await load();
     };
 
@@ -50,16 +42,21 @@ export default function DataProtectionPage() {
 
             <Card>
                 <CardHeader>
-                    <CardTitle>Data Subject Requests</CardTitle>
+                    <CardTitle>Export Queue</CardTitle>
                 </CardHeader>
                 <CardContent>
                     <ul>
-                        {requests.map(q => (
+                        {exportQueue.map(q => (
                             <li key={q.id} className="mb-4">
                                 <div className="flex justify-between">
                                     <div>
                                         <strong>{q.request_type}</strong> — <em>{q.status}</em>
-                                        <div className="text-sm text-muted-foreground">requested: {q.requested_at}</div>
+                                        <div className="text-sm text-muted-foreground">ID: {q.id} · requested: {q.requested_at}</div>
+                                        {q.drive_download_url && (
+                                            <div className="text-sm text-muted-foreground">
+                                                Drive link available · Expires: {q.link_expires_at || "-"}
+                                            </div>
+                                        )}
                                     </div>
                                     <div className="flex gap-2">
                                         {q.status === 'pending' && (
@@ -69,6 +66,33 @@ export default function DataProtectionPage() {
                                 </div>
                             </li>
                         ))}
+                        {exportQueue.length === 0 && <li className="text-sm text-muted-foreground">No export requests.</li>}
+                    </ul>
+                </CardContent>
+            </Card>
+
+            <Card>
+                <CardHeader>
+                    <CardTitle>Deletion Queue</CardTitle>
+                </CardHeader>
+                <CardContent>
+                    <ul>
+                        {deletionQueue.map(q => (
+                            <li key={q.id} className="mb-4">
+                                <div className="flex justify-between">
+                                    <div>
+                                        <strong>{q.request_type}</strong> — <em>{q.status}</em>
+                                        <div className="text-sm text-muted-foreground">ID: {q.id} · requested: {q.requested_at}</div>
+                                    </div>
+                                    <div className="flex gap-2">
+                                        {q.status === 'pending' && (
+                                            <Button onClick={() => handleProcess(q.id)}>Process</Button>
+                                        )}
+                                    </div>
+                                </div>
+                            </li>
+                        ))}
+                        {deletionQueue.length === 0 && <li className="text-sm text-muted-foreground">No deletion requests.</li>}
                     </ul>
                 </CardContent>
             </Card>
