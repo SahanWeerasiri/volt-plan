@@ -50,6 +50,18 @@ export const AdminLayout = () => {
 		[adminUsers]
 	);
 
+	const latestAuditLogs = useMemo(
+		() =>
+			[...auditLogs]
+				.sort((a, b) => {
+					const aTime = new Date(a.created_at ?? 0).getTime();
+					const bTime = new Date(b.created_at ?? 0).getTime();
+					return bTime - aTime;
+				})
+				.slice(0, 10),
+		[auditLogs]
+	);
+
 	const handleReassignLead = async (leadId: string) => {
 		setSavingLeadId(leadId);
 		setLeadMessage(null);
@@ -276,16 +288,19 @@ export const AdminLayout = () => {
 							<CardTitle>Audit trail</CardTitle>
 						</CardHeader>
 						<CardContent className="space-y-3">
-							{auditLogs.map((log) => (
+							<p className="text-sm text-muted-foreground">
+								Showing latest {latestAuditLogs.length} of {auditLogs.length} audits
+							</p>
+							{latestAuditLogs.map((log) => (
 								<div key={log.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-background px-4 py-3">
 									<div>
 										<p className="font-semibold text-foreground">{log.action}</p>
-										<p className="text-xs text-muted-foreground">{log.entity_type ?? "-"}</p>
+										<p className="text-xs text-muted-foreground">{log.entity_type ?? "-"} · {log.created_at ?? "-"}</p>
 									</div>
 									<Badge variant="secondary">{log.user_id ?? "system"}</Badge>
 								</div>
 							))}
-							{auditLogs.length === 0 ? <p className="text-sm text-muted-foreground">No audit logs yet.</p> : null}
+							{latestAuditLogs.length === 0 ? <p className="text-sm text-muted-foreground">No audit logs yet.</p> : null}
 						</CardContent>
 					</Card>
 				</TabsContent>

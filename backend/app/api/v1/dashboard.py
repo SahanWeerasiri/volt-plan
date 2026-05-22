@@ -1,6 +1,7 @@
 from datetime import datetime, timedelta, timezone
+import uuid
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -11,6 +12,7 @@ from app.models.lead import Lead
 from app.models.saved_session import SavedSession
 from app.models.user import User
 from app.schemas.common import DashboardKpiOut, DashboardSessionOut, DashboardSnapshotOut, ReportOut
+from app.services.audit_service import log as log_audit
 
 router = APIRouter()
 
@@ -217,3 +219,40 @@ async def get_dashboard_overview(
 		needs_strategic_review=needs_strategic_review,
 		review_summary=review_summary,
 	)
+
+
+@router.delete("/sessions/{session_id}")
+async def delete_dashboard_session(
+	session_id: str,
+	db: AsyncSession = Depends(get_db),
+	current_user: User = Depends(get_current_user),
+):
+	try:
+		session_uuid = uuid.UUID(session_id)
+	except ValueError as exc:
+		raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid session id") from exc
+
+	result = await db.execute(
+		select(SavedSession).where(SavedSession.id == session_uuid)
+	)
+	session = result.scalar_one_or_none()
+	if not session:
+		raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Session not found")
+
+	if current_user.role != "admin" and session.user_id != current_user.id:
+		raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not allowed to delete this session")
+
+	await log_audit(
+		db,
+		str(current_user.id),
+		action="session_deleted",
+		entity_type="saved_session",
+		entity_id=str(session.id),
+		metadata={
+			"module": session.module,
+			"owner_user_id": str(session.user_id) if session.user_id else None,
+		},
+	)
+	await db.delete(session)
+	await db.commit()
+	return {"status": "deleted"}

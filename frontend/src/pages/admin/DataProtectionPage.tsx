@@ -7,6 +7,7 @@ import type { DataProcessingRegister, DataSubjectRequest } from "../../api/admin
 export default function DataProtectionPage() {
     const [registers, setRegisters] = useState<DataProcessingRegister[]>([]);
     const [requests, setRequests] = useState<DataSubjectRequest[]>([]);
+    const [processingRequestId, setProcessingRequestId] = useState<string | null>(null);
 
     const exportQueue = requests.filter((request) => request.request_type === "export");
     const deletionQueue = requests.filter((request) => request.request_type === "deletion");
@@ -19,8 +20,13 @@ export default function DataProtectionPage() {
     useEffect(() => { load(); }, []);
 
     const handleProcess = async (id: string) => {
-        await processDataRequest(id, "complete");
-        await load();
+        setProcessingRequestId(id);
+        try {
+            await processDataRequest(id, "complete");
+            await load();
+        } finally {
+            setProcessingRequestId(null);
+        }
     };
 
     return (
@@ -60,7 +66,9 @@ export default function DataProtectionPage() {
                                     </div>
                                     <div className="flex gap-2">
                                         {q.status === 'pending' && (
-                                            <Button onClick={() => handleProcess(q.id)}>Process</Button>
+                                            <Button onClick={() => handleProcess(q.id)} disabled={processingRequestId === q.id}>
+                                                {processingRequestId === q.id ? "Processing..." : "Process"}
+                                            </Button>
                                         )}
                                     </div>
                                 </div>
@@ -86,7 +94,9 @@ export default function DataProtectionPage() {
                                     </div>
                                     <div className="flex gap-2">
                                         {q.status === 'pending' && (
-                                            <Button onClick={() => handleProcess(q.id)}>Process</Button>
+                                            <Button onClick={() => handleProcess(q.id)} disabled={processingRequestId === q.id}>
+                                                {processingRequestId === q.id ? "Processing..." : "Process"}
+                                            </Button>
                                         )}
                                     </div>
                                 </div>

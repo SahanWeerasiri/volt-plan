@@ -13,11 +13,14 @@ import {
 export default function AccountSettings() {
     const [requests, setRequests] = useState<DataSubjectRequest[]>([]);
     const [accessLog, setAccessLog] = useState<any[]>([]);
-    const [loading, setLoading] = useState(false);
+    const [exportLoading, setExportLoading] = useState(false);
+    const [deletionLoading, setDeletionLoading] = useState(false);
+    const [downloadLoadingRequestId, setDownloadLoadingRequestId] = useState<string | null>(null);
 
     const approvedExports = requests.filter(
         (request) => request.request_type === "export" && Boolean(request.drive_download_url) && request.drive_deleted_at == null,
     );
+    const latestAccessLog = accessLog.slice(0, 10);
 
     const load = async () => {
         const [dataRequests, dataAccessLog] = await Promise.all([getMyDataRequests(), getMyDataAccessLog()]);
@@ -28,25 +31,30 @@ export default function AccountSettings() {
     useEffect(() => { load(); }, []);
 
     const handleExport = async () => {
-        setLoading(true);
+        setExportLoading(true);
         try {
             await requestDataExport();
             await load();
-        } finally { setLoading(false); }
+        } finally { setExportLoading(false); }
     };
 
     const handleDeletion = async () => {
-        setLoading(true);
+        setDeletionLoading(true);
         try {
             await requestDataDeletion();
             await load();
-        } finally { setLoading(false); }
+        } finally { setDeletionLoading(false); }
     };
 
     const handleDownload = async (requestId: string, url: string) => {
+        setDownloadLoadingRequestId(requestId);
         window.open(url, "_blank", "noopener,noreferrer");
-        await confirmDataExportDownload(requestId);
-        await load();
+        try {
+            await confirmDataExportDownload(requestId);
+            await load();
+        } finally {
+            setDownloadLoadingRequestId(null);
+        }
     };
 
     return (
@@ -60,14 +68,22 @@ export default function AccountSettings() {
                     Manage your personal data requests under PDPA.
                 </p>
                 <div className="flex gap-2">
-                    <Button onClick={handleExport} disabled={loading}>Request data export</Button>
-                    <Button variant="destructive" onClick={handleDeletion} disabled={loading}>Request data deletion</Button>
+                    <Button onClick={handleExport} disabled={exportLoading || deletionLoading}>
+                        {exportLoading ? "Requesting..." : "Request data export"}
+                    </Button>
+                    <Button variant="destructive" onClick={handleDeletion} disabled={exportLoading || deletionLoading}>
+                        {deletionLoading ? "Requesting..." : "Request data deletion"}
+                    </Button>
                 </div>
             </div>
 
             <div className="rounded-lg border bg-card p-4 shadow-soft">
-                <h3 className="text-lg font-medium">Approved export files</h3>
-                <p className="mt-1 text-sm text-muted-foreground">
+                <Button
+                    size="sm"
+                    onClick={() => handleDownload(request.id, request.drive_download_url!)}
+                    disabled={downloadLoadingRequestId === request.id}
+                >
+                    {downloadLoadingRequestId === request.id ? "Opening..." : "Download export"}
                     These are the export packages approved by an admin and ready for download until their link expires.
                 </p>
                 <ul className="mt-3 space-y-2">
@@ -100,7 +116,13 @@ export default function AccountSettings() {
                             <div>ID: {r.id} · {r.request_type} — {r.status} — requested: {r.requested_at}</div>
                             {r.request_type === "export" && r.drive_download_url && (
                                 <div className="flex items-center gap-2">
-                                    <Button size="sm" onClick={() => handleDownload(r.id, r.drive_download_url!)}>Download export</Button>
+                                    <Button
+                                        size="sm"
+                                        onClick={() => handleDownload(r.id, r.drive_download_url!)}
+                                        disabled={downloadLoadingRequestId === r.id}
+                                    >
+                                        {downloadLoadingRequestId === r.id ? "Opening..." : "Download export"}
+                                    </Button>
                                     <span className="text-xs text-muted-foreground">
                                         Link expires: {r.link_expires_at || "-"}
                                     </span>
@@ -117,8 +139,11 @@ export default function AccountSettings() {
                 <p className="text-sm text-muted-foreground mt-1">
                     Shows when an admin accessed one of your saved sessions, why it was accessed, and which account performed the access.
                 </p>
+                <p className="text-sm text-muted-foreground mt-1">
+                    Showing latest {latestAccessLog.length} of {accessLog.length} audits.
+                </p>
                 <ul className="mt-3 space-y-2">
-                    {accessLog.map((entry) => (
+                    {latestAccessLog.map((entry) => (
                         <li key={`${entry.session_id}-${entry.accessed_at}`} className="rounded-md border bg-background px-3 py-2 text-sm space-y-1">
                             <div><span className="font-medium">Admin:</span> {entry.admin_email || entry.admin_user_id}</div>
                             <div><span className="font-medium">Session:</span> {entry.session_name || entry.session_id} {entry.module ? `(${entry.module})` : ""}</div>
@@ -126,7 +151,7 @@ export default function AccountSettings() {
                             <div><span className="font-medium">Accessed:</span> {entry.accessed_at}</div>
                         </li>
                     ))}
-                    {accessLog.length === 0 && <li className="text-sm text-muted-foreground">No admin access records yet.</li>}
+                    {latestAccessLog.length === 0 && <li className="text-sm text-muted-foreground">No admin access records yet.</li>}
                 </ul>
             </div>
         </div>
