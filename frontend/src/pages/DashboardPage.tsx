@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { listSessions, listReports } from "../api/dashboard";
-import type { SavedSession } from "../types/common";
-import type { ReportRecord } from "../types/common";
+import { getDashboard } from "../api/dashboard";
+import type { DashboardKpi, SavedSession, ReportRecord } from "../types/common";
 import { PageHeader } from "../components/layout/PageHeader";
 import { MetricCard } from "../components/shared/MetricCard";
 import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/Card";
@@ -15,13 +14,31 @@ export const DashboardPage = () => {
 	const { user } = useAuthStore();
 	const [sessions, setSessions] = useState<SavedSession[]>([]);
 	const [reports, setReports] = useState<ReportRecord[]>([]);
+	const [kpis, setKpis] = useState<DashboardKpi[]>([]);
+	const [somCapacity, setSomCapacity] = useState<NonNullable<import("../types/common").DashboardSnapshot["somCapacity"]> | null>(null);
+	const [needsStrategicReview, setNeedsStrategicReview] = useState(false);
+	const [reviewSummary, setReviewSummary] = useState<string | null>(null);
 	const [loading, setLoading] = useState(true);
 
 	useEffect(() => {
-		Promise.all([
-			listSessions().then(setSessions).catch(() => setSessions([])),
-			listReports().then(setReports).catch(() => setReports([])),
-		]).finally(() => setLoading(false));
+		getDashboard()
+			.then((snapshot) => {
+				setSessions(snapshot.sessions);
+				setReports(snapshot.reports);
+				setKpis(snapshot.kpis);
+				setSomCapacity(snapshot.somCapacity);
+				setNeedsStrategicReview(snapshot.needsStrategicReview);
+				setReviewSummary(snapshot.reviewSummary);
+			})
+			.catch(() => {
+				setSessions([]);
+				setReports([]);
+				setKpis([]);
+				setSomCapacity(null);
+				setNeedsStrategicReview(false);
+				setReviewSummary(null);
+			})
+			.finally(() => setLoading(false));
 	}, []);
 
 	const getModuleLabel = (module: string) => {
@@ -81,6 +98,8 @@ export const DashboardPage = () => {
 		[sessions]
 	);
 
+	const kpiCards = kpis;
+
 	return (
 		<div className="space-y-6">
 			<PageHeader
@@ -99,12 +118,43 @@ export const DashboardPage = () => {
 				<MetricCard label="Status" value={loading ? "Loading..." : "Ready"} />
 			</div>
 
+			{user?.role === "admin" ? (
+				<Card className="shadow-soft border-primary/20 bg-primary/5">
+					<CardHeader>
+						<div className="flex flex-wrap items-center justify-between gap-3">
+							<CardTitle>Volt-Plan KPI Watchlist</CardTitle>
+							<Badge variant={needsStrategicReview ? "destructive" : "secondary"}>
+								{needsStrategicReview ? "Strategic review needed" : "On track"}
+							</Badge>
+						</div>
+					</CardHeader>
+					<CardContent className="space-y-4">
+						{reviewSummary ? (
+							<p className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+								{reviewSummary}
+							</p>
+						) : null}
+						<div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+							{kpiCards.map((kpi) => (
+								<MetricCard
+									key={kpi.key}
+									label={kpi.label}
+									value={kpi.displayValue}
+									helper={`Target: ${kpi.unit === "%" ? `${kpi.target.toFixed(0)}%` : kpi.target.toLocaleString()} · ${kpi.progressPct.toFixed(1)}% of target`}
+									variant={kpi.needsReview ? "warning" : kpi.status === "on_track" ? "success" : "default"}
+								/>
+							))}
+						</div>
+					</CardContent>
+				</Card>
+			) : null}
+
 			{user?.role === "sales_rep" ? (
 				<Card className="shadow-soft border-primary/20 bg-primary/5">
 					<CardHeader>
 						<CardTitle>Sales Rep View</CardTitle>
 					</CardHeader>
-					<CardContent className="flex flex-wrap items-center justify-between gap-3">
+					<CardContent className="space-y-4">
 						<div>
 							<p className="text-sm text-foreground">
 								You can review your own sessions and assigned client sessions here.
@@ -113,6 +163,25 @@ export const DashboardPage = () => {
 								Assigned client sessions: {assignedClientSessions.length}
 							</p>
 						</div>
+						{somCapacity ? (
+							<div className="rounded-lg border bg-background px-4 py-3">
+								<p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+									Year 1 SOM ceiling
+								</p>
+								<p className="mt-1 text-2xl font-semibold text-foreground">
+									{somCapacity.somCeilingAccounts.toFixed(0)} accounts
+								</p>
+								<p className="mt-2 text-sm text-muted-foreground">
+									Based on {somCapacity.salesRepCount} sales reps × {somCapacity.accountsPerRep.toFixed(0)} accounts per rep.
+								</p>
+								<p className="mt-2 text-xs text-muted-foreground">{somCapacity.note}</p>
+								{somCapacity.hiringSignal ? (
+									<Badge variant="secondary" className="mt-3">
+										Capacity below 100 accounts: hiring signal
+									</Badge>
+								) : null}
+							</div>
+						) : null}
 						<Button asChild variant="outline">
 							<Link to="/sales-rep/leads">Open My Leads</Link>
 						</Button>

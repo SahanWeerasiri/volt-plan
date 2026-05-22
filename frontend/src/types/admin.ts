@@ -99,7 +99,24 @@ export type AuditLog = {
 	action?: string | null;
 	entity_type?: string | null;
 	entity_id?: string | null;
+	metadata_json?: Record<string, unknown> | null;
 	created_at?: string | null;
+};
+
+export type AdminSession = {
+	id: string;
+	module?: string | null;
+	session_name?: string | null;
+	input_snapshot: Record<string, unknown>;
+	output_snapshot?: Record<string, unknown> | null;
+	data_versions?: Record<string, unknown> | null;
+	created_at?: string | null;
+	updated_at?: string | null;
+	owner_user_id?: string | null;
+	owner_email?: string | null;
+	owner_company_name?: string | null;
+	owner_role?: string | null;
+	is_assigned_client_session?: boolean;
 };
 
 export type SimulatorConfig = {
@@ -115,6 +132,11 @@ export type SimulatorConfig = {
 	min_safe_soc_buffer_pct: number;
 	ceb_demand_charge_lkr_per_kva?: number | null;
 	panel_upgrade_cost_lkr_per_kva?: number | null;
+	calibration_version?: number | null;
+	calibration_sample_trips?: number | null;
+	calibration_max_error_pct?: number | null;
+	calibration_validated_at?: string | null;
+	calibration_notes?: string | null;
 	updated_at?: string | null;
 };
 

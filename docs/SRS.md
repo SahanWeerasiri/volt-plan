@@ -181,6 +181,9 @@ User provisioning, email verification, and role assignment are handled in Asgard
 - **FR-B-03:** The system shall calculate estimated energy consumption for the trip, applying payload, elevation, AC load, and urban/highway adjustment factors to the selected BYD model's base consumption.
 - **FR-B-04:** The system shall calculate the estimated SoC at trip end and compare it against the configured minimum safe SoC buffer.
 - **FR-B-05:** The system shall return a feasibility verdict: FEASIBLE, MARGINAL, or NOT FEASIBLE, with a brief explanation.
+- **FR-B-05a:** The system shall store and display the calibration evidence used by Module B, including calibration version, calibrated trip count, validation error threshold, calibration timestamp, and calibration notes.
+- **FR-B-05b:** The system shall require the simulator factors to be empirically calibrated against controlled BYD test trips before release, and the admin panel shall flag the model for recalibration whenever validation error exceeds the approved threshold.
+- **FR-B-05c:** The system shall treat the minimum safe SoC buffer as a runtime operating threshold only, not as the primary mitigation for inaccurate estimation; the primary mitigation shall be empirical calibration and periodic revalidation.
 
 #### 4.2.2 Depot Charger Planner
 
@@ -223,6 +226,11 @@ User provisioning, email verification, and role assignment are handled in Asgard
 - **FR-P-05:** The system shall display the date of last update for all dynamic reference data (tariffs, emission factor, diesel price, exchange rate) on relevant screens in a persistent, always-visible panel that cannot be dismissed or hidden by the user.
 - **FR-P-06:** The system shall route new leads (via Matchmaker CTA) to the assigned JKH sales representative; if no assigned rep exists for the client, the system shall assign the lead using round-robin rotation across available JKH sales representatives.
  - **FR-P-07:** The admin panel shall provide filtering and bulk-activation controls for `byd_vehicles` by `vehicle_category` (BEV|PHEV|HEV) so that administrators can quickly deactivate or re-activate classes of vehicles in response to regulatory or commercial events.
+- **FR-P-12:** The system shall provide a guided onboarding flow for first-time users that uses a 3–5 step interactive walkthrough to complete a sample TCO calculation with pre-filled hypothetical fleet data before the user enters real data.
+- **FR-P-13:** Every module shall provide a Quick Mode with a reduced input set of approximately 5–7 fields using sensible Sri Lankan defaults for the remaining values, and Quick Mode shall return an approximate result in under 2 minutes.
+- **FR-P-14:** All primary input forms shall implement inline validation with contextual error messages and guidance; when a user enters a value that would clearly fail a module threshold, the system shall explain the issue in plain language and suggest the next action.
+- **FR-P-15:** Admin users shall not have default access to individual client session data content. Admin access shall be limited to user account management, system health data, and aggregate analytics unless a logged justification is provided for a specific client session.
+- **FR-P-16:** All simulation outputs and admin configuration screens shall surface calibration provenance for the operational simulator, including the current calibration version and the latest validation status, so users can distinguish between calculated estimates and pre-launch test evidence.
 
 ### Personal Data Protection (PDPA) Requirements
 
@@ -261,7 +269,7 @@ User provisioning, email verification, and role assignment are handled in Asgard
 
 - **NFR-13:** The platform shall be usable on desktop and tablet (minimum viewport: 768px width).
 - **NFR-14:** All currency values shall be formatted in LKR with comma separators.
-- **NFR-15:** Technical jargon (SoC, NPV, IRR, kWh) shall be accompanied by tooltips or brief inline explanations for non-technical users.
+- **NFR-15:** Technical jargon (SoC, NPV, IRR, kWh) shall be accompanied by tooltips or brief inline explanations for non-technical users; the guided onboarding flow, Quick Mode, and inline validation messages shall use plain-language prompts that do not assume domain expertise.
 
 ### 5.6 Compliance
 
@@ -272,6 +280,7 @@ User provisioning, email verification, and role assignment are handled in Asgard
 
 - **NFR-17 (expanded):** The platform shall comply with Sri Lanka's Personal Data Protection Act No. 9 of 2022 and JKH's internal data governance policies. Compliance includes: maintaining records of processing activities, honoring data subject rights (access, rectification, deletion), secure export of personal data upon request, and documented retention/erasure schedules.
 - **NFR-18:** The admin panel shall maintain a Data Processing Register recording all categories of personal data collected, the legal basis for processing, retention periods (in days), third-party processors used, and the last review date. The register entries shall be auditable and versioned (using the existing `reference_data_versions` pattern).
+- **NFR-19:** All admin access to individual client session data shall generate an audit log entry including the admin's user ID, the client's user ID, the timestamp, and a mandatory reason field; the client shall be able to view this access record in account settings.
 
 ## 6. External Interface Requirements
 

@@ -22,6 +22,7 @@ def calc_adjusted_energy(
 	passenger_factor_pct: float = 0.5,
 	regen_recovery_factor: float = 0.65,
 ) -> float:
+	# This calculation should be calibrated against controlled BYD fleet trips before external release.
 	base_energy_kwh = route_distance_km * base_consumption_kwh_km
 	if base_energy_kwh <= 0:
 		return 0.0

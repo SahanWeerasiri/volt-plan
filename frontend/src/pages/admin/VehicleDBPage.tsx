@@ -56,6 +56,8 @@ export const VehicleDBPage = () => {
 	const [vehicles, setVehicles] = useState<BYDVehicle[]>([]);
 	const [editingId, setEditingId] = useState<string | null>(null);
 	const [form, setForm] = useState({ ...initialForm });
+	const [bulkCategory, setBulkCategory] = useState("BEV");
+	const [statusMessage, setStatusMessage] = useState<string | null>(null);
 
 	const load = () => listVehicles().then(setVehicles);
 
@@ -66,6 +68,25 @@ export const VehicleDBPage = () => {
 	const resetForm = () => {
 		setEditingId(null);
 		setForm({ ...initialForm });
+	};
+
+	const bulkUpdateCategory = async (isActive: boolean) => {
+		const category = bulkCategory.trim().toUpperCase();
+		if (!["BEV", "PHEV", "HEV"].includes(category)) {
+			setStatusMessage("Choose BEV, PHEV, or HEV before applying a bulk action.");
+			return;
+		}
+
+		const targets = vehicles.filter((vehicle) => (vehicle.vehicle_category ?? "").toUpperCase() === category);
+		if (targets.length === 0) {
+			setStatusMessage(`No vehicles found for ${category}.`);
+			return;
+		}
+
+		setStatusMessage(null);
+		await Promise.all(targets.map((vehicle) => updateVehicle(vehicle.id, { is_active: isActive })));
+		await load();
+		setStatusMessage(`${category} vehicles are now ${isActive ? "active" : "inactive"}.`);
 	};
 
 	const startEdit = (vehicle: BYDVehicle) => {
@@ -216,15 +237,15 @@ export const VehicleDBPage = () => {
 					</div>
 
 					<div className="space-y-2">
+						{statusMessage ? <p className="text-sm text-muted-foreground">{statusMessage}</p> : null}
 						<div className="flex items-center justify-between gap-4">
 							<div className="flex items-center gap-2">
-								<label className="text-sm">Filter:</label>
-								<Select value={undefined} onValueChange={() => { }}>
+								<label className="text-sm">Category:</label>
+								<Select value={bulkCategory} onValueChange={setBulkCategory}>
 									<SelectTrigger>
-										<SelectValue placeholder="All categories" />
+										<SelectValue placeholder="Choose a category" />
 									</SelectTrigger>
 									<SelectContent>
-										<SelectItem value="ALL">All</SelectItem>
 										<SelectItem value="BEV">BEV</SelectItem>
 										<SelectItem value="PHEV">PHEV</SelectItem>
 										<SelectItem value="HEV">HEV</SelectItem>
@@ -232,24 +253,8 @@ export const VehicleDBPage = () => {
 								</Select>
 							</div>
 							<div className="flex gap-2">
-								<Button variant="destructive" onClick={async () => {
-									const target = prompt('Enter category to deactivate (BEV|PHEV|HEV)');
-									if (!target) return;
-									const list = vehicles.filter(v => v.vehicle_category === target);
-									for (const v of list) {
-										await updateVehicle(v.id, { is_active: false });
-									}
-									await load();
-								}}>Deactivate category</Button>
-								<Button variant="ghost" onClick={async () => {
-									const target = prompt('Enter category to activate (BEV|PHEV|HEV)');
-									if (!target) return;
-									const list = vehicles.filter(v => v.vehicle_category === target);
-									for (const v of list) {
-										await updateVehicle(v.id, { is_active: true });
-									}
-									await load();
-								}}>Activate category</Button>
+								<Button variant="destructive" onClick={() => bulkUpdateCategory(false)}>Deactivate category</Button>
+								<Button variant="secondary" onClick={() => bulkUpdateCategory(true)}>Activate category</Button>
 							</div>
 						</div>
 						{vehicles.map((vehicle) => (

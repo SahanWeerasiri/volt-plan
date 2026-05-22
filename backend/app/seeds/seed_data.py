@@ -204,6 +204,10 @@ async def seed_reference_data(db: AsyncSession, admin: User | None) -> None:
         passenger_factor_pct=0.5,
         regen_recovery_factor=0.65,
         min_safe_soc_buffer_pct=15.0,
+        calibration_version=1,
+        calibration_sample_trips=12,
+        calibration_max_error_pct=10.0,
+        calibration_notes="Initial pre-launch calibration seed; validate against controlled BYD test trips before external release.",
     )
 
     esg_config = EsgAdjustmentFactors(

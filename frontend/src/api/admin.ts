@@ -3,6 +3,7 @@ import type {
 	AuditLog,
 	BYDVehicle,
 	ChargerSpec,
+	AdminSession,
 	EsgConfig,
 	EmissionFactor,
 	FinancingPartner,
@@ -72,12 +73,18 @@ export const updateMatchmakerConfig = (payload: Partial<MatchmakerConfig>): Prom
 
 export const listLeads = (): Promise<Lead[]> => apiRequest("/admin/leads");
 export const listAdminUsers = (): Promise<AdminUser[]> => apiRequest("/admin/users");
+export const listAdminSessions = (): Promise<AdminSession[]> => apiRequest("/admin/sessions");
 export const reassignLead = (leadId: string, assignedRepId: string | null): Promise<Lead> =>
 	apiRequest(`/admin/leads/${leadId}/assign-rep`, {
 		method: "PATCH",
 		body: { assigned_rep_id: assignedRepId },
 	});
 export const listAuditLogs = (): Promise<AuditLog[]> => apiRequest("/admin/audit-logs");
+export const accessAdminSession = (sessionId: string, reason: string): Promise<AdminSession> =>
+	apiRequest(`/admin/sessions/${sessionId}/access`, {
+		method: "POST",
+		body: { reason },
+	});
 
 export type DataProcessingRegister = {
 	id: string;
