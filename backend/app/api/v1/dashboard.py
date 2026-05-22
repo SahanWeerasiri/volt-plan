@@ -1,6 +1,7 @@
 from datetime import datetime, timedelta, timezone
+import uuid
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -11,6 +12,7 @@ from app.models.lead import Lead
 from app.models.saved_session import SavedSession
 from app.models.user import User
 from app.schemas.common import DashboardKpiOut, DashboardSessionOut, DashboardSnapshotOut, ReportOut
+from app.services.audit_service import log as log_audit
 
 router = APIRouter()
 

@@ -1,6 +1,6 @@
 """Add simulator calibration metadata
 
-Revision ID: 008_add_simulator_calibration_metadata
+Revision ID: 008_sim_calib_meta
 Revises: 007_add_data_protection_tables
 Create Date: 2026-05-22 00:00:00.000000
 
@@ -11,7 +11,7 @@ from sqlalchemy import inspect
 
 
 # revision identifiers, used by Alembic.
-revision = '008_add_simulator_calibration_metadata'
+revision = '008_sim_calib_meta'
 down_revision = '007_add_data_protection_tables'
 branch_labels = None
 depends_on = None

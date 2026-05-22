@@ -374,4 +374,61 @@ All generated reports shall snapshot these fields in `data_versions` to ensure h
 | TCO | The total financial cost of owning and operating a vehicle over a defined period, including purchase, fuel/energy, maintenance, insurance, and financing costs |
 | WLTP | A standardised international test cycle used to measure vehicle fuel consumption and range under laboratory conditions |
 
+## 10. Session Updates — May 2026 (Drive export, PDPA & UX changes)
+
+This section records functional, non-functional and operational requirements introduced or clarified during May 2026 implementation work. These items document changes that have already been implemented in the codebase during the current development session and additional requirements that must be tracked for release and testing.
+
+### 10.1 Newly Introduced Functional Requirements (Implemented)
+- **FR-PD-01 (Data Export — Drive Queue):** The system shall allow administrators to approve user `data_subject_request` export requests and queue the resulting machine-readable JSON payload for asynchronous upload to Google Drive. The queued item must include an audit trail entry when queued and when the Drive link is generated.
+- **FR-PD-02 (Drive Link Metadata):** For each exported payload uploaded to Drive the system shall store: `drive_file_name`, `drive_file_id`, `drive_download_url`, `drive_uploaded_at`, `link_expires_at`, `downloaded_at`, and `drive_deleted_at` on the `data_subject_requests` record.
+- **FR-PD-03 (Link Expiry & Cleanup):** Export links shall expire by default after a configurable period (default: 1 hour). Expired links shall be removed from Google Drive by an automated cleanup job and the `data_subject_requests` record updated with the deletion audit.
+- **FR-PD-04 (Background Processing):** The system shall run a background worker (FastAPI startup task) that (a) polls for pending Drive uploads and processes them, and (b) scans for expired Drive links to delete and mark records accordingly. Drive API calls may be performed in a thread to avoid blocking the async event loop.
+- **FR-PD-05 (Audit Events):** The platform shall emit audit events for: `data_export_requested`, `data_export_approved`, `data_export_denied`, `data_export_link_generated`, `data_export_link_expired`, and `data_export_download_confirmed` with relevant metadata (request id, user id, admin id, timestamps).
+- **FR-PD-06 (Account UI — Approved Exports):** The user's Account Settings page shall display approved export items with `request_id`, `drive_file_name`, `drive_download_url` (if active), `link_expires_at`, and a download confirmation action which records `downloaded_at` in the DB and emits an audit event.
+- **FR-PD-07 (Admin UI — Export & Deletion Queues):** The Admin Data Protection panel shall expose separate queues for pending exports and pending deletion requests, show the request `id`, status, expiry, and allow processing actions (approve/deny/complete) with per-action loading states.
+
+### 10.2 Newly Introduced Non-Functional / Operational Requirements (Implemented)
+- **NFR-PD-01 (Configurable Expiry):** The link expiry duration shall be configurable via `DATA_EXPORT_LINK_EXPIRY_HOURS` (default value: 1 hour) and the worker poll interval via `DATA_EXPORT_QUEUE_POLL_SECONDS`.
+- **NFR-PD-02 (Credential Requirement):** Google Drive integration requires valid credentials (`GOOGLE_API_TOKEN`, `GOOGLE_DRIVE_FOLDER_ID`) stored in the platform configuration; the background worker must skip processing and surface an admin-visible warning if credentials are missing.
+- **NFR-PD-03 (Migration Naming Constraint):** Alembic revision identifiers must be ≤ 32 characters to remain compatible with the existing `alembic_version` column; migrations added during the session have been given short revision ids accordingly.
+
+### 10.3 Implementation Notes & Status (Session Changes)
+- Drive upload helpers (`google_drive_service`) and queue worker (`data_export_queue_service`) were implemented and wired into the FastAPI startup background tasks.
+- Database model `DataSubjectRequest` was extended with JSON export payload and Drive metadata columns; a migration script was added (alembic revision for Drive queue fields).
+- Admin and Account API endpoints were updated: admin approval now enqueues uploads; account endpoints support request creation, listing, and download confirmation.
+- Frontend updates: Account Settings now shows Approved Exports; Admin Data Protection view now exposes Export and Deletion queues; per-button loading states were added across Admin/Profile/Account pages; audit listing limited to latest 10 with count.
+- A previously-added saved-session delete action was removed from the UI due to FK constraints; the backend delete endpoint still exists and is flagged for optional removal if deletion must be disallowed entirely.
+
+### 10.4 Pending / Recommended Requirements (To be actioned)
+- **FR-PD-08:** Remove or disable backend endpoints that permit irreversible saved-session deletion if product policy forbids user-initiated deletion (UI has been removed; backend endpoint remains). Update API docs accordingly.
+- **NFR-PD-04 (End-to-end Test):** Run an end-to-end test of Drive upload and expiry using a test Drive folder and service account to validate throttling, permission scopes, and deletion behaviour before production rollout.
+- **NFR-PD-05 (Operational Runbook):** Document the admin runbook for Drive credential rotation, how to handle failed uploads, and procedures to re-generate expired links or re-run exports for a given request.
+
+These items are captured in the Implementation Plan (see next document section) and tracked in the project's workboard for release planning and QA.
+
+## 11. Deferred / Backlog Requirements (Module Map)
+
+The following items were identified during the module gap analysis and have been intentionally deferred, flagged for future prioritisation, or require further research before inclusion in a release. Each item is tagged with a short label indicating the recommended handling: `[future]` — schedule for a future release; `[research]` — investigate feasibility or data needs; `[deferred]` — deprioritised for v1; `[testing]` — requires validation or calibration before acceptance.
+
+- **2.1 — Buyer Power / Credibility (Free Tool Risk)** [deferred]: Consider transparency and data-source visibility requirements on result screens and PDF exports in a future release to reduce risk of credibility loss.
+- **2.2 — Competitive Monitoring / First-Mover Window** [research]: Define periodic competitive scans and monitoring cadence; assign operational owner and data sources before automating.
+- **3.2 — Monetisation / Revenue Model** [future]: Evaluate phased monetisation (freemium / premium PDF features) and add attribution tracking (`source = volt_plan`) to leads for Year 2 planning.
+- **4.1 — Post-Conversion Support (Fleet Performance Tracker)** [future]: Add a Post-Conversion Performance Tracker module to collect actuals and compare projected vs. realised TCO; useful for product stickiness and model calibration.
+- **5.1 — Social Sharing / LinkedIn Cards** [future]: Design shareable branded social cards for ESG/TCO headlines; track shares as audit events for marketing KPIs.
+- **5.2 — NTB Financing Integration** [research]: Explore API integration or structured lead handoff with NTB; add `is_featured` flag to `financing_partners` if pursued.
+- **6.1 — Internationalisation-Ready Architecture** [deferred]: Consider country-config table and currency abstractions if multi-country expansion becomes a roadmap priority.
+- **11.2 — Innovator Pilot Strategy (Operationalisation)** [deferred]: Formal pilot programme optional; document only if early adopter programme is launched.
+- **12.1 — SoC Mitigation vs Empirical Calibration** [testing]: Flag for controlled vehicle test campaigns to validate SoC adjustment factors before wide release.
+- **13.1 — Translate International Benchmarks into Features** [research]: Map benchmark findings to concrete calibration/versioning tasks once test data is available.
+- **14.1 — BYD Data Dependency Governance** [research]: Define data update and versioning policies for BYD vehicle specs; consider `calibration_version` tracking.
+- **14.2 — Dynamic Reference Data Automations (PUCSL/CEB feeds)** [future]: Investigate automated scraping/APIs for tariff and diesel updates; add staleness alerts (45-day threshold already in NFRs).
+- **16.1 — Load Testing Specification** [testing]: Define load-test scenarios and targets for Module APIs (NFR-03) as part of pre-production QA.
+- **16.2 — Uptime Monitoring and Incident Response** [future]: Implement monitoring and incident response playbooks to support NFR-09 (99.5% uptime target).
+- **16.3 — Admin Panel Performance Requirements** [deferred]: Evaluate admin panel performance SLAs only if admin workloads grow significantly.
+- **17.1 — Enterprise-Grade PDF Storage** [research]: Assess enterprise storage options (S3 with signed links, internal drives) if Drive storage is insufficient for enterprise needs.
+- **17.2 — Lead Routing Fairness / Load Balancing** [deferred]: Consider fair-share mechanisms for lead routing if round-robin proves inadequate at scale.
+- **17.4 — Audit Log Entity ID Consistency** [testing]: Review audit schema to ensure `entity_id` is consistently populated for all action types; create regression tests.
+
+Each deferred item should be considered during quarterly roadmap planning; owners and acceptance criteria must be recorded in the project board before work begins.
+
 

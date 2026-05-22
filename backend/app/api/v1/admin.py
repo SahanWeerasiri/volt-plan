@@ -58,6 +58,7 @@ from app.schemas.admin import (
     ReferenceSyncFindingOut,
 )
 from app.services.audit_service import log as log_audit
+from app.services.data_export_queue_service import build_export_payload
 from app.models.saved_session import SavedSession
 from app.schemas.common import SavedSessionOut
 from app.schemas.common import DashboardSessionOut
@@ -215,7 +216,6 @@ async def list_data_requests(db: AsyncSession = Depends(get_db)):
 @router.post("/data-requests/{request_id}/process", response_model=DataSubjectRequestOut)
 async def process_data_request(request_id: str, action: str, db: AsyncSession = Depends(get_db), current_user=Depends(require_admin)):
     from app.models.data_subject_request import DataSubjectRequest
-    from app.models.user import User
 
     result = await db.execute(select(DataSubjectRequest).where(DataSubjectRequest.id == request_id))
     req = result.scalar_one_or_none()
@@ -227,37 +227,37 @@ async def process_data_request(request_id: str, action: str, db: AsyncSession = 
     if action == "complete":
         # process the request
         if req.request_type == "export":
-            # generate export payload: user, saved_sessions, generated_reports, leads
-            user_result = await db.execute(select(User).where(User.id == req.user_id))
-            user = user_result.scalar_one_or_none()
+            export_payload = await build_export_payload(db, req.user_id)
+            req.status = "approved"
+            req.export_payload = export_payload
+            req.drive_queue_status = "pending_upload"
 
-            from app.models.saved_session import SavedSession
-            from app.models.generated_report import GeneratedReport
-            from app.models.lead import Lead
-
-            sessions_res = await db.execute(select(SavedSession).where(SavedSession.user_id == req.user_id))
-            sessions = sessions_res.scalars().all()
-
-            reports_res = await db.execute(select(GeneratedReport).where(GeneratedReport.user_id == req.user_id))
-            reports = reports_res.scalars().all()
-
-            leads_res = await db.execute(select(Lead).where(Lead.user_id == req.user_id))
-            leads = leads_res.scalars().all()
-
-            export_payload = {
-                "user": _model_to_dict(user) if user else None,
-                "saved_sessions": [ _model_to_dict(s) for s in sessions ],
-                "generated_reports": [ _model_to_dict(r) for r in reports ],
-                "leads": [ _model_to_dict(l) for l in leads ],
-            }
+            await log_audit(
+                db,
+                str(req.user_id),
+                action="data_export_approved",
+                entity_type="data_export_request",
+                entity_id=str(req.id),
+                metadata={"admin_id": str(current_user.id)},
+            )
+        else:
+            req.status = "completed"
         # mark processed
-        req.status = "completed"
         req.processed_at = func.now()
         req.processed_by = current_user.id
     else:
         req.status = "rejected"
         req.processed_at = func.now()
         req.processed_by = current_user.id
+        if req.request_type == "export":
+            await log_audit(
+                db,
+                str(req.user_id),
+                action="data_export_denied",
+                entity_type="data_export_request",
+                entity_id=str(req.id),
+                metadata={"admin_id": str(current_user.id), "notes": req.notes},
+            )
     await db.flush()
     await db.commit()
     await db.refresh(req)

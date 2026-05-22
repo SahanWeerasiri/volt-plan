@@ -398,6 +398,74 @@ CREATE TABLE leads (
 
 | Concern | Library / Tool |
 |---|---|
+
+## 13. Session Implementation Notes — May 2026 (Drive export, PDPA & UX changes)
+
+This section summarises concrete implementation actions performed during the May 2026 development session, plus step-by-step guidance for QA, deployment and follow-up items.
+
+### 13.1 What was implemented in code (summary)
+- Added Google Drive upload helpers and delete helpers in `backend/app/services/google_drive_service.py` (blocking Drive client wrapped for thread use).
+- Implemented `backend/app/services/data_export_queue_service.py` which: builds export payloads, processes pending uploads, and cleans up expired Drive links.
+- Extended `DataSubjectRequest` model with export JSON and Drive metadata columns; created alembic migration script (short revision id) under `alembic/versions/`.
+- Registered a FastAPI startup background task in `app/main.py` to poll the export queue and expired links periodically.
+- Updated admin API (`app/api/v1/admin.py`) to queue export uploads upon approval and emit audit events.
+- Added account API endpoints to create/list/confirm data export requests (`app/api/v1/account.py`) and updated frontend Account Settings to display approved exports.
+- Frontend Admin Data Protection UI now shows separate Export and Deletion queues and includes per-action loading states. Audit list UI truncated to latest 10 plus total count.
+
+### 13.2 Required runtime configuration & secrets
+- `GOOGLE_API_TOKEN` (or service account JSON path) and `GOOGLE_DRIVE_FOLDER_ID` must be configured in runtime environment for Drive processing to run.
+- `DATA_EXPORT_LINK_EXPIRY_HOURS` — set to `1` by default; can be raised for longer retention in staging/prod.
+- `DATA_EXPORT_QUEUE_POLL_SECONDS` — worker poll interval; default set in `app/core/config.py`.
+
+### 13.3 Testing checklist (pre-release)
+1. Unit tests: cover queue service logic, DB field mapping, and audit event emission.
+2. Integration test: simulate an export request end-to-end using a test Drive folder and validate `drive_file_id`, `drive_download_url`, `link_expires_at` are set and accessible.
+3. Expiry test: create a short expiry (e.g., 5 minutes) and validate cleanup job deletes file and marks `drive_deleted_at` + emits `data_export_link_expired` audit event.
+4. Failure handling: simulate Drive API error and validate the queue service retries and logs adequate metadata for manual re-run.
+5. Frontend QA: Account Settings and Admin Data Protection UI display correct metadata, buttons show loading states, and confirm-download action updates `downloaded_at`.
+
+### 13.4 Deployment / Rollout steps
+1. Merge changes to `staging` branch; deploy backend + frontend to staging.
+2. Configure staging Drive credentials and a dedicated test Drive folder.
+3. Run integration and expiry tests from 13.3 in staging.
+4. If all tests pass, schedule a production rollout during low-traffic window; ensure Drive credentials and folder are provisioned and secrets rotated as needed.
+5. Monitor audit logs for `data_export_link_generated` and `data_export_link_expired` events for the first 72 hours post-release.
+
+### 13.5 Rollback plan
+- If Drive uploads fail at scale or cause unexpected costs/permission issues: disable the Drive queue worker by setting an environment flag (e.g., `ENABLE_DRIVE_QUEUE=false`) and revert the admin UI change that enqueues Drive uploads. Re-issue migration rollback if required (backup DB before rolling back schema changes).
+
+### 13.6 Follow-up / backlog items
+- Remove or deprecate backend saved-session deletion endpoint if product policy forbids deletion (frontend delete UI was removed during session).
+- Add operational runbook for Drive credential rotation and troubleshooting.
+- Add monitoring/alerting around failed queue attempts and storage costs for Drive uploads.
+- Formalise SLA values for PDPA request handling and document them in the Admin Runbook.
+
+These notes and tasks have been recorded in the project board for scheduling and QA prioritisation.
+
+## 14. Deferred / Backlog Requirements (Module Map)
+
+These backlog items mirror the SRS deferred list and capture module-level gaps that were analysed but intentionally deferred, require research, or need testing/calibration before implementation. Each item includes a recommended tag and a suggested owner or next action for planning.
+
+- **2.1 — Buyer Power / Credibility (Free Tool Risk)** [deferred] — Owner: Product. Next: Define UI transparency requirements and PDF data-source display; schedule for v2 roadmap.
+- **2.2 — Competitive Monitoring / First-Mover Window** [research] — Owner: Growth/Product. Next: Define competitive scan cadence and data sources; produce SOP for quarterly reviews.
+- **3.2 — Monetisation / Revenue Model** [future] — Owner: Product/Commercial. Next: Evaluate freemium options and lead attribution mechanics; draft pricing & A/B pilot plan for Year 2.
+- **4.1 — Post-Conversion Support (Fleet Performance Tracker)** [future] — Owner: Product. Next: Draft minimal schema to capture monthly actuals; prototype UI for saved sessions.
+- **5.1 — Social Sharing / LinkedIn Cards** [future] — Owner: Marketing/Product. Next: Design share card template and audit privacy implications; track shares in audit logs.
+- **5.2 — NTB Financing Integration** [research] — Owner: Partnerships. Next: Investigate NTB API / contact; add `is_featured` flag to `financing_partners` schema if integration proceeds.
+- **6.1 — Internationalisation-Ready Architecture** [deferred] — Owner: Architecture. Next: Catalog code-level assumptions (currency, tariff logic) and estimate refactor cost if expansion needed.
+- **11.2 — Innovator Pilot Strategy** [deferred] — Owner: Sales/Product. Next: Keep as optional; only schedule if pilot program is approved.
+- **12.1 — SoC Calibration vs Mitigation** [testing] — Owner: Engineering/Product. Next: Plan controlled vehicle test campaign; capture calibration evidence and implement `calibration_version` in `byd_vehicles`.
+- **13.1 — Benchmark Translation to Features** [research] — Owner: Product/Analytics. Next: Map benchmark learnings to concrete feature requests after test data collection.
+- **14.1 — BYD Data Governance** [research] — Owner: Data Governance. Next: Define update policy, versioning strategy, and responsibility for vehicle spec updates.
+- **14.2 — Reference Data Automation (PUCSL/CEB)** [future] — Owner: Engineering/Product. Next: Prototype scrapers or API connectors; add staleness-alert automation (45-day threshold already specified in SRS).
+- **16.1 — Load Testing Spec** [testing] — Owner: QA/Engineering. Next: Define load scenarios for Module APIs and schedule pre-prod load tests.
+- **16.2 — Uptime & Incident Response** [future] — Owner: SRE/Operations. Next: Implement monitoring dashboards and incident playbook to meet NFR uptime targets.
+- **16.3 — Admin Panel Performance** [deferred] — Owner: Product/Engineering. Next: Re-evaluate if admin traffic increases; otherwise deprioritise.
+- **17.1 — Enterprise PDF Storage** [research] — Owner: Infrastructure. Next: Compare Drive vs S3 vs internal secure storage; estimate migration path.
+- **17.2 — Lead Routing Fairness** [deferred] — Owner: Sales Ops. Next: Monitor round-robin behaviour; consider fair-share routing only if imbalance observed.
+- **17.4 — Audit Log Entity Consistency** [testing] — Owner: Engineering/QA. Next: Add regression tests ensuring `entity_id` populated for key audit events.
+
+Action: Add these items to the project board with owners and acceptance criteria before the next roadmap planning meeting.
 | Framework | React 18 + TypeScript |
 | Build | Vite |
 | Routing | React Router v6 |

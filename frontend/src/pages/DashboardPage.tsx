@@ -20,26 +20,32 @@ export const DashboardPage = () => {
 	const [reviewSummary, setReviewSummary] = useState<string | null>(null);
 	const [loading, setLoading] = useState(true);
 
+	const loadDashboard = async () => {
+		setLoading(true);
+		try {
+			const snapshot = await getDashboard();
+			setSessions(snapshot.sessions);
+			setReports(snapshot.reports);
+			setKpis(snapshot.kpis);
+			setSomCapacity(snapshot.somCapacity);
+			setNeedsStrategicReview(snapshot.needsStrategicReview);
+			setReviewSummary(snapshot.reviewSummary);
+		} catch {
+			setSessions([]);
+			setReports([]);
+			setKpis([]);
+			setSomCapacity(null);
+			setNeedsStrategicReview(false);
+			setReviewSummary(null);
+		} finally {
+			setLoading(false);
+		}
+	};
+
 	useEffect(() => {
-		getDashboard()
-			.then((snapshot) => {
-				setSessions(snapshot.sessions);
-				setReports(snapshot.reports);
-				setKpis(snapshot.kpis);
-				setSomCapacity(snapshot.somCapacity);
-				setNeedsStrategicReview(snapshot.needsStrategicReview);
-				setReviewSummary(snapshot.reviewSummary);
-			})
-			.catch(() => {
-				setSessions([]);
-				setReports([]);
-				setKpis([]);
-				setSomCapacity(null);
-				setNeedsStrategicReview(false);
-				setReviewSummary(null);
-			})
-			.finally(() => setLoading(false));
+		void loadDashboard();
 	}, []);
+
 
 	const getModuleLabel = (module: string) => {
 		const labels: Record<string, string> = {

@@ -359,6 +359,14 @@ class DataSubjectRequestOut(BaseModel):
     processed_by: UUID | None = None
     notes: str | None = None
     export_payload: dict | None = None
+    drive_queue_status: str | None = None
+    drive_file_name: str | None = None
+    drive_file_id: str | None = None
+    drive_download_url: str | None = None
+    drive_uploaded_at: datetime | None = None
+    link_expires_at: datetime | None = None
+    downloaded_at: datetime | None = None
+    drive_deleted_at: datetime | None = None
 
 
 class DataSubjectRequestCreate(BaseModel):
