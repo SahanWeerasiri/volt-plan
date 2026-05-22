@@ -38,24 +38,24 @@
 
 ## 5. Common / Core / Other
 
-- 1.1 — Customs dispute: no platform-level contingency (hybrid vehicle scope)
-- 1.4 — Personal Data Protection Act compliance superficially addressed
-- 2.1 — Free tool creates a permanent credibility trap (buyer power)
-- 2.2 — First-mover window has no formalised competitive monitoring
+- 1.1 — Customs dispute: no platform-level contingency (hybrid vehicle scope) - Done
+- 1.4 — Personal Data Protection Act compliance superficially addressed - Done
+- 2.1 — Free tool creates a permanent credibility trap (buyer power) - Not relavant for now (user getting know about the admin configs- should be in the each module,and the PDF)
+- 2.2 — First-mover window has no formalised competitive monitoring - Not relavant for now
 - 3.1 — Manual data update dependency is a platform-threatening vulnerability
-- 3.2 — No direct revenue model makes long-term investment justification impossible
-- 3.3 — JKCG sales team commercial fleet readiness not scoped
-- 4.1 — No solution for post-conversion anxiety (Value Proposition gap)
-- 5.1 — LinkedIn/digital outreach channel not designed
-- 5.2 — NTB integration is under-engineered
-- 6.1 — No internationalisation-ready architecture (Ansoff Market Development)
-- 8.1 — No internal success metrics or KPIs defined
-- 9.1 — SOM projections have no bottoms-up sales capacity validation
-- 11.1 — Multi-module complexity understates Perceived Ease of Use risk
-- 11.2 — Innovator client pilot strategy not operationalised
+- 3.2 — No direct revenue model makes long-term investment justification impossible - Not relavant for now
+- 3.3 — JKCG sales team commercial fleet readiness not scoped - Done
+- 4.1 — No solution for post-conversion anxiety (Value Proposition gap) - Keep it as future task
+- 5.1 — LinkedIn/digital outreach channel not designed - Automation - future
+- 5.2 — NTB integration is under-engineered - Can't automate without an API, better to have one, for now we can have a web scrapper, but not he best - Not relavant for now
+- 6.1 — No internationalisation-ready architecture (Ansoff Market Development) - This is just for sri lanka, no need of this
+- 8.1 — No internal success metrics or KPIs defined - should go to Dashboard - Done
+- 9.1 — SOM projections have no bottoms-up sales capacity validation - Done
+- 11.1 — Multi-module complexity understates Perceived Ease of Use risk - Done
+- 11.2 — Innovator client pilot strategy not operationalised - No need
 - 12.1 — SoC mitigation is insufficient (safety margin toggle is not a fix)
 - 12.2 — Data privacy breach under-rated for B2B context
-- 12.3 — Key staff turnover rated too low
+- 12.3 — Key staff turnover rated too low - Done, in the Guide
 - 13.1 — International benchmark learnings not translated into feature requirements
 - 14.1 — BYD vehicle data dependency not formally managed
 - 14.2 — PUCSL and CEB treated as passive data providers only

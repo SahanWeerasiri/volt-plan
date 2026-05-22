@@ -767,6 +767,18 @@ else:
                    these conditions. Consider a DC fast charger en-route or a higher-range model."
 ```
 
+#### 5.2.1 Calibration Governance
+
+The operational simulator shall be calibrated before launch using controlled BYD test trips. The stored adjustment factors are not treated as arbitrary tuning knobs; they are the result of a documented calibration pass.
+
+- Collect a representative set of trips across urban, highway, mixed-load, and elevation-heavy conditions.
+- Compare predicted versus observed energy use and SoC outcome.
+- Record calibration version, number of validation trips, validation error, timestamp, and reviewer notes.
+- Promote a new calibration only when the validation error remains within the approved threshold.
+- Trigger recalibration when new evidence shows the error threshold has been exceeded.
+
+The admin panel should present the calibration metadata alongside the adjustment factors so the current model state is auditable.
+
 ### 5.3 Depot Charger Planner Calculation Logic (FR-B-06 to FR-B-10)
 
 #### Step A: Energy Required per Vehicle

@@ -1,6 +1,6 @@
 import uuid
 
-from sqlalchemy import Column, DateTime, Numeric
+from sqlalchemy import Column, DateTime, Integer, Numeric, String
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.sql import func
 
@@ -22,4 +22,9 @@ class SimulatorAdjustmentFactors(Base):
     min_safe_soc_buffer_pct = Column(Numeric(5, 2), nullable=False, server_default="15.00")
     ceb_demand_charge_lkr_per_kva = Column(Numeric(10, 2), nullable=True)
     panel_upgrade_cost_lkr_per_kva = Column(Numeric(12, 2), nullable=True)
+    calibration_version = Column(Integer, nullable=True)
+    calibration_sample_trips = Column(Integer, nullable=True)
+    calibration_max_error_pct = Column(Numeric(5, 2), nullable=True)
+    calibration_validated_at = Column(DateTime(timezone=True), nullable=True)
+    calibration_notes = Column(String(2000), nullable=True)
     updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())

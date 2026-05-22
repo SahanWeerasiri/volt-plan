@@ -7,6 +7,7 @@ import { VerifyEmailPage } from "./pages/VerifyEmailPage";
 import { DashboardPage } from "./pages/DashboardPage";
 import { ReportsPage } from "./pages/ReportsPage";
 import { ProfilePage } from "./pages/ProfilePage";
+import { SalesRepTrainingPage } from "./pages/SalesRepTrainingPage";
 import { SalesRepLeadsPage } from "./pages/SalesRepLeadsPage";
 import AccountSettings from "./pages/AccountSettings";
 import { TCOPage } from "./modules/tco/TCOPage";
@@ -31,6 +32,7 @@ export default function App() {
           <Route path="/modules/matchmaker" element={<MatchmakerPage />} />
           <Route path="/profile" element={<ProfilePage />} />
           <Route path="/account/settings" element={<AccountSettings />} />
+          <Route path="/sales-rep/training" element={<SalesRepTrainingPage />} />
           <Route path="/sales-rep/leads" element={<SalesRepLeadsPage />} />
           <Route path="/reports" element={<ReportsPage />} />
           <Route element={<ProtectedRoute requiredRole="admin" />}>

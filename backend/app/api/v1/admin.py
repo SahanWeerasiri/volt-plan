@@ -53,8 +53,12 @@ from app.schemas.admin import (
     DataProcessingRegisterUpdate,
     DataSubjectRequestOut,
     DataSubjectRequestCreate,
+    SessionAccessRequest,
 )
 from app.services.audit_service import log as log_audit
+from app.models.saved_session import SavedSession
+from app.schemas.common import SavedSessionOut
+from app.schemas.common import DashboardSessionOut
 
 router = APIRouter(dependencies=[Depends(require_admin)])
 
@@ -616,6 +620,11 @@ async def update_simulator_config(
             min_safe_soc_buffer_pct=payload.min_safe_soc_buffer_pct or 15.0,
             ceb_demand_charge_lkr_per_kva=payload.ceb_demand_charge_lkr_per_kva,
             panel_upgrade_cost_lkr_per_kva=payload.panel_upgrade_cost_lkr_per_kva,
+            calibration_version=payload.calibration_version,
+            calibration_sample_trips=payload.calibration_sample_trips,
+            calibration_max_error_pct=payload.calibration_max_error_pct,
+            calibration_validated_at=payload.calibration_validated_at,
+            calibration_notes=payload.calibration_notes,
         )
         db.add(config)
         await db.flush()
@@ -816,3 +825,73 @@ async def reassign_lead(
 async def list_audit_logs(db: AsyncSession = Depends(get_db)):
     result = await db.execute(select(AuditLog))
     return result.scalars().all()
+
+
+@router.get("/sessions", response_model=list[DashboardSessionOut])
+async def list_sessions(db: AsyncSession = Depends(get_db)):
+    result = await db.execute(
+        select(
+            SavedSession,
+            User.id,
+            User.email,
+            User.company_name,
+            User.role,
+        ).join(User, SavedSession.user_id == User.id).order_by(SavedSession.updated_at.desc())
+    )
+    rows = result.all()
+    return [
+        DashboardSessionOut(
+            id=session.id,
+            module=session.module,
+            session_name=session.session_name,
+            input_snapshot=session.input_snapshot,
+            output_snapshot=session.output_snapshot,
+            data_versions=session.data_versions,
+            created_at=session.created_at,
+            updated_at=session.updated_at,
+            owner_user_id=user_id,
+            owner_email=email,
+            owner_company_name=company_name,
+            owner_role=role,
+            is_assigned_client_session=False,
+        )
+        for session, user_id, email, company_name, role in rows
+    ]
+
+
+@router.post("/sessions/{session_id}/access", response_model=SavedSessionOut)
+async def get_client_session(
+    session_id: str,
+    payload: SessionAccessRequest,
+    db: AsyncSession = Depends(get_db),
+    current_user=Depends(require_admin),
+):
+    import uuid
+
+    result = await db.execute(
+        select(SavedSession, User).join(User, User.id == SavedSession.user_id).where(SavedSession.id == uuid.UUID(session_id))
+    )
+    row = result.first()
+    if not row:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Session not found")
+
+    session, owner = row
+    if not payload.reason.strip():
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Reason is required")
+
+    await log_audit(
+        db,
+        str(current_user.id),
+        action="admin_session_access",
+        entity_type="saved_session",
+        entity_id=str(session.id),
+        metadata={
+            "target_user_id": str(owner.id) if owner else None,
+            "target_user_email": owner.email if owner else None,
+            "reason": payload.reason.strip(),
+            "session_name": session.session_name,
+            "module": session.module,
+        },
+    )
+    await db.commit()
+    return session

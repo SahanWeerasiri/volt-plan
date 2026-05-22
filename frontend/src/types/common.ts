@@ -43,10 +43,31 @@ export type ReportRecord = {
 	clientName: string | null;
 };
 
+export type DashboardKpi = {
+	key: string;
+	label: string;
+	target: number;
+	actual: number;
+	unit?: string | null;
+	displayValue: string;
+	progressPct: number;
+	status: "on_track" | "watch" | "review" | string;
+	needsReview: boolean;
+};
+
 export type DashboardSnapshot = {
-	kpis: { label: string; value: string | number }[];
+	kpis: DashboardKpi[];
 	sessions: SavedSession[];
 	reports: ReportRecord[];
+	somCapacity: {
+		salesRepCount: number;
+		accountsPerRep: number;
+		somCeilingAccounts: number;
+		hiringSignal: boolean;
+		note: string;
+	} | null;
+	needsStrategicReview: boolean;
+	reviewSummary: string | null;
 };
 
 export type SalesRepLead = {

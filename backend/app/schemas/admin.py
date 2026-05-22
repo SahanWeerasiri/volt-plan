@@ -225,6 +225,11 @@ class SimulatorAdjustmentFactorsOut(BaseModel):
     min_safe_soc_buffer_pct: float
     ceb_demand_charge_lkr_per_kva: float | None = None
     panel_upgrade_cost_lkr_per_kva: float | None = None
+    calibration_version: int | None = None
+    calibration_sample_trips: int | None = None
+    calibration_max_error_pct: float | None = None
+    calibration_validated_at: datetime | None = None
+    calibration_notes: str | None = None
     updated_at: datetime | None = None
 
 
@@ -240,6 +245,11 @@ class SimulatorAdjustmentFactorsUpdate(BaseModel):
     min_safe_soc_buffer_pct: float | None = None
     ceb_demand_charge_lkr_per_kva: float | None = None
     panel_upgrade_cost_lkr_per_kva: float | None = None
+    calibration_version: int | None = None
+    calibration_sample_trips: int | None = None
+    calibration_max_error_pct: float | None = None
+    calibration_validated_at: datetime | None = None
+    calibration_notes: str | None = None
 
 
 class EsgAdjustmentFactorsOut(BaseModel):
@@ -293,7 +303,12 @@ class AuditLogOut(BaseModel):
     action: str | None = None
     entity_type: str | None = None
     entity_id: UUID | None = None
+    metadata_json: dict | None = None
     created_at: datetime | None = None
+
+
+class SessionAccessRequest(BaseModel):
+    reason: str
 
 
 class DataProcessingRegisterOut(BaseModel):

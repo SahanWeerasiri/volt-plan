@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useState } from "react";
-import { listAdminUsers, listAuditLogs, listLeads, reassignLead } from "../../api/admin";
-import type { AdminUser, AuditLog, Lead } from "../../types/admin";
+import { accessAdminSession, listAdminSessions, listAdminUsers, listAuditLogs, listLeads, reassignLead } from "../../api/admin";
+import type { AdminSession, AdminUser, AuditLog, Lead } from "../../types/admin";
 import { PageHeader } from "../../components/layout/PageHeader";
 import { Card, CardContent, CardHeader, CardTitle } from "../../components/ui/Card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../../components/ui/tabs";
 import { Badge } from "../../components/ui/Badge";
 import { Button } from "../../components/ui/Button";
 import { Label } from "../../components/ui/label";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "../../components/ui/dialog";
+import { Input } from "../../components/ui/Input";
 import { VehicleDBPage } from "./VehicleDBPage";
 import { TariffTablePage } from "./TariffTablePage";
 import { EmissionFactorPage } from "./EmissionFactorPage";
@@ -21,16 +23,24 @@ import DataProtectionPage from "./DataProtectionPage";
 export const AdminLayout = () => {
 	const [leads, setLeads] = useState<Lead[]>([]);
 	const [auditLogs, setAuditLogs] = useState<AuditLog[]>([]);
+	const [sessions, setSessions] = useState<AdminSession[]>([]);
 	const [adminUsers, setAdminUsers] = useState<AdminUser[]>([]);
 	const [selectedRepByLead, setSelectedRepByLead] = useState<Record<string, string>>({});
 	const [savingLeadId, setSavingLeadId] = useState<string | null>(null);
 	const [leadMessage, setLeadMessage] = useState<string | null>(null);
+	const [accessDialogOpen, setAccessDialogOpen] = useState(false);
+	const [selectedSession, setSelectedSession] = useState<AdminSession | null>(null);
+	const [accessReason, setAccessReason] = useState("");
+	const [accessLoading, setAccessLoading] = useState(false);
+	const [accessMessage, setAccessMessage] = useState<string | null>(null);
+	const [openedSession, setOpenedSession] = useState<AdminSession | null>(null);
 
 	useEffect(() => {
-		Promise.all([listLeads(), listAuditLogs(), listAdminUsers()]).then(([leadData, auditData, userData]) => {
+		Promise.all([listLeads(), listAuditLogs(), listAdminUsers(), listAdminSessions()]).then(([leadData, auditData, userData, sessionData]) => {
 			setLeads(leadData);
 			setAuditLogs(auditData);
 			setAdminUsers(userData);
+			setSessions(sessionData);
 			setSelectedRepByLead(Object.fromEntries(leadData.map((lead) => [lead.id, lead.assigned_rep_id ?? ""])));
 		});
 	}, []);
@@ -55,6 +65,36 @@ export const AdminLayout = () => {
 			setLeadMessage(error instanceof Error ? error.message : "Failed to reassign lead");
 		} finally {
 			setSavingLeadId(null);
+		}
+	};
+
+	const openSessionAccess = (session: AdminSession) => {
+		setSelectedSession(session);
+		setAccessReason("");
+		setAccessMessage(null);
+		setAccessDialogOpen(true);
+	};
+
+	const handleAccessSession = async () => {
+		if (!selectedSession) return;
+		if (!accessReason.trim()) {
+			setAccessMessage("Please enter a reason before opening the session.");
+			return;
+		}
+		setAccessLoading(true);
+		setAccessMessage(null);
+		try {
+			const opened = await accessAdminSession(selectedSession.id, accessReason.trim());
+			setOpenedSession({
+				...selectedSession,
+				...opened,
+			});
+			setAccessDialogOpen(false);
+			setAccessMessage(`Session opened and logged for ${selectedSession.owner_email ?? selectedSession.owner_user_id ?? "client"}.`);
+		} catch (error) {
+			setAccessMessage(error instanceof Error ? error.message : "Failed to access session");
+		} finally {
+			setAccessLoading(false);
 		}
 	};
 
@@ -106,6 +146,7 @@ export const AdminLayout = () => {
 					<TabsTrigger value="esg">ESG</TabsTrigger>
 					<TabsTrigger value="matchmaker">Matchmaker</TabsTrigger>
 					<TabsTrigger value="data-protection">Data Protection</TabsTrigger>
+					<TabsTrigger value="sessions">Sessions</TabsTrigger>
 					<TabsTrigger value="leads">Leads</TabsTrigger>
 					<TabsTrigger value="audit">Audit Logs</TabsTrigger>
 				</TabsList>
@@ -120,6 +161,62 @@ export const AdminLayout = () => {
 				<TabsContent value="esg"><EsgConfigPage /></TabsContent>
 				<TabsContent value="matchmaker"><MatchmakerConfigPage /></TabsContent>
 				<TabsContent value="data-protection"><DataProtectionPage /></TabsContent>
+
+				<TabsContent value="sessions">
+					<Card className="shadow-soft">
+						<CardHeader>
+							<CardTitle>Client sessions</CardTitle>
+						</CardHeader>
+						<CardContent className="space-y-3">
+							<p className="text-sm text-muted-foreground">
+								Open a client session only with a logged reason. This action is recorded for the client.
+							</p>
+							{accessMessage ? <p className="text-sm text-muted-foreground">{accessMessage}</p> : null}
+							{sessions.map((session) => (
+								<div key={session.id} className="space-y-3 rounded-lg border bg-background px-4 py-3">
+									<div className="flex flex-wrap items-center justify-between gap-3">
+										<div>
+											<p className="font-semibold text-foreground">{session.session_name || session.id}</p>
+											<p className="text-xs text-muted-foreground">
+												{session.owner_company_name || session.owner_email || session.owner_user_id} · {session.module ?? "module"}
+											</p>
+										</div>
+										<Badge variant="secondary">{session.owner_role ?? "client"}</Badge>
+									</div>
+									<div className="grid gap-3 md:grid-cols-[1fr_auto] md:items-center">
+										<p className="text-xs text-muted-foreground">
+											Updated {session.updated_at ?? session.created_at ?? "-"}
+										</p>
+										<Button onClick={() => openSessionAccess(session)}>Open session</Button>
+									</div>
+								</div>
+							))}
+							{sessions.length === 0 ? <p className="text-sm text-muted-foreground">No sessions available.</p> : null}
+						</CardContent>
+					</Card>
+
+					{openedSession ? (
+						<Card className="mt-6 shadow-soft">
+							<CardHeader>
+								<CardTitle>Opened session snapshot</CardTitle>
+							</CardHeader>
+							<CardContent className="space-y-3 text-sm">
+								<p><span className="font-semibold">Session:</span> {openedSession.session_name || openedSession.id}</p>
+								<p><span className="font-semibold">Client:</span> {openedSession.owner_company_name || openedSession.owner_email || openedSession.owner_user_id}</p>
+								<div>
+									<p className="font-semibold mb-1">Input snapshot</p>
+									<pre className="max-h-72 overflow-auto rounded-md border bg-muted p-3 text-xs">{JSON.stringify(openedSession.input_snapshot, null, 2)}</pre>
+								</div>
+								{openedSession.output_snapshot ? (
+									<div>
+										<p className="font-semibold mb-1">Output snapshot</p>
+										<pre className="max-h-72 overflow-auto rounded-md border bg-muted p-3 text-xs">{JSON.stringify(openedSession.output_snapshot, null, 2)}</pre>
+									</div>
+								) : null}
+							</CardContent>
+						</Card>
+					) : null}
+				</TabsContent>
 
 				<TabsContent value="leads">
 					<Card className="shadow-soft">
@@ -193,6 +290,40 @@ export const AdminLayout = () => {
 					</Card>
 				</TabsContent>
 			</Tabs>
+
+			<Dialog open={accessDialogOpen} onOpenChange={setAccessDialogOpen}>
+				<DialogContent>
+					<DialogHeader>
+						<DialogTitle>Open client session</DialogTitle>
+						<DialogDescription>
+							Enter a short reason. This will be stored in the audit trail and shown to the client.
+						</DialogDescription>
+					</DialogHeader>
+					<div className="space-y-2">
+						<Label htmlFor="session-access-reason">Reason</Label>
+						<Input
+							id="session-access-reason"
+							value={accessReason}
+							onChange={(event) => setAccessReason(event.target.value)}
+							placeholder="e.g. support follow-up for fleet deployment review"
+							disabled={accessLoading}
+						/>
+					</div>
+					{selectedSession ? (
+						<p className="text-xs text-muted-foreground">
+							Opening {selectedSession.session_name || selectedSession.id} for {selectedSession.owner_company_name || selectedSession.owner_email || selectedSession.owner_user_id}.
+						</p>
+					) : null}
+					<DialogFooter>
+						<Button variant="outline" onClick={() => setAccessDialogOpen(false)} disabled={accessLoading}>
+							Cancel
+						</Button>
+						<Button onClick={handleAccessSession} disabled={accessLoading}>
+							{accessLoading ? "Opening..." : "Open session"}
+						</Button>
+					</DialogFooter>
+				</DialogContent>
+			</Dialog>
 		</div>
 	);
 };

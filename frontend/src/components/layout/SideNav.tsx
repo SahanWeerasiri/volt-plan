@@ -13,6 +13,7 @@ import {
 	Settings,
 	UserCog,
 	ClipboardList,
+	GraduationCap,
 } from "lucide-react";
 import { cn } from "../../utils/cn";
 
@@ -69,6 +70,20 @@ export const SideNav = () => {
 					<p className="mb-2 text-xs font-semibold uppercase text-muted-foreground">
 						Sales Rep
 					</p>
+					<NavLink
+						to="/sales-rep/training"
+						className={({ isActive }) =>
+							cn(
+								baseLink,
+								isActive
+									? "bg-primary text-primary-foreground shadow-soft"
+									: "text-muted-foreground hover:bg-muted hover:text-foreground"
+							)
+						}
+					>
+						<GraduationCap className="h-4 w-4" />
+						Training
+					</NavLink>
 					<NavLink
 						to="/sales-rep/leads"
 						className={({ isActive }) =>

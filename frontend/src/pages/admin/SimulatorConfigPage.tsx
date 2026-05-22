@@ -17,6 +17,10 @@ const initialForm = {
     min_safe_soc_buffer_pct: "",
     ceb_demand_charge_lkr_per_kva: "",
     panel_upgrade_cost_lkr_per_kva: "",
+    calibration_version: "",
+    calibration_sample_trips: "",
+    calibration_max_error_pct: "",
+    calibration_notes: "",
 };
 
 export const SimulatorConfigPage = () => {
@@ -42,6 +46,10 @@ export const SimulatorConfigPage = () => {
                 min_safe_soc_buffer_pct: String(data.min_safe_soc_buffer_pct ?? ""),
                 ceb_demand_charge_lkr_per_kva: String(data.ceb_demand_charge_lkr_per_kva ?? ""),
                 panel_upgrade_cost_lkr_per_kva: String(data.panel_upgrade_cost_lkr_per_kva ?? ""),
+                calibration_version: String(data.calibration_version ?? ""),
+                calibration_sample_trips: String(data.calibration_sample_trips ?? ""),
+                calibration_max_error_pct: String(data.calibration_max_error_pct ?? ""),
+                calibration_notes: String(data.calibration_notes ?? ""),
             });
         }
         setLoading(false);
@@ -65,6 +73,10 @@ export const SimulatorConfigPage = () => {
             min_safe_soc_buffer_pct: Number(form.min_safe_soc_buffer_pct),
             ceb_demand_charge_lkr_per_kva: form.ceb_demand_charge_lkr_per_kva ? Number(form.ceb_demand_charge_lkr_per_kva) : null,
             panel_upgrade_cost_lkr_per_kva: form.panel_upgrade_cost_lkr_per_kva ? Number(form.panel_upgrade_cost_lkr_per_kva) : null,
+            calibration_version: form.calibration_version ? Number(form.calibration_version) : null,
+            calibration_sample_trips: form.calibration_sample_trips ? Number(form.calibration_sample_trips) : null,
+            calibration_max_error_pct: form.calibration_max_error_pct ? Number(form.calibration_max_error_pct) : null,
+            calibration_notes: form.calibration_notes || null,
         });
         setConfig(updated);
         setSaving(false);
@@ -79,18 +91,19 @@ export const SimulatorConfigPage = () => {
             {/* Info Card */}
             <Card className="border-blue-100 bg-blue-50">
                 <CardHeader>
-                    <CardTitle className="text-base">Simulator Adjustment Factors</CardTitle>
+                    <CardTitle className="text-base">Simulator Calibration Record</CardTitle>
                 </CardHeader>
                 <CardContent className="text-sm text-gray-700 space-y-2">
                     <p>
-                        These are the energy consumption adjustment factors used by Module B (Operational Feasibility Simulator) to calculate route feasibility and range estimates.
+                        These are the empirically calibrated energy consumption adjustment factors used by Module B (Operational Feasibility Simulator) to calculate route feasibility and range estimates.
                     </p>
-                    <p className="font-semibold">All values should be positive decimals. Examples:</p>
+                    <p className="font-semibold">Calibration should be completed against controlled BYD test trips before launch. Examples:</p>
                     <ul className="list-disc list-inside space-y-1">
                         <li>payload_factor_pct: 10 (10% increase per unit of payload relative to capacity)</li>
                         <li>elevation_kwh_per_m: 0.0027 (kWh consumed per meter of elevation gain)</li>
                         <li>ac_load_factor: 1.05–1.10 (multiplier for AC/heating load impact)</li>
                         <li>min_safe_soc_buffer_pct: 15 (minimum reserve % to prevent battery damage)</li>
+                        <li>calibration_max_error_pct: 10 (maximum acceptable prediction error before recalibration)</li>
                     </ul>
                 </CardContent>
             </Card>
@@ -214,6 +227,61 @@ export const SimulatorConfigPage = () => {
                             />
                             <p className="text-xs text-gray-500 mt-1">Recovery efficiency on downhill (default: 0.65)</p>
                         </div>
+                    </div>
+                </CardContent>
+            </Card>
+
+            <Card>
+                <CardHeader>
+                    <CardTitle className="text-lg">Calibration Metadata</CardTitle>
+                </CardHeader>
+                <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-2">Calibration Version</label>
+                        <Input
+                            type="number"
+                            step="1"
+                            value={form.calibration_version}
+                            onChange={(e) => setForm({ ...form, calibration_version: e.target.value })}
+                            placeholder="1"
+                            disabled={saving}
+                        />
+                        <p className="text-xs text-gray-500 mt-1">Increment this after each validated recalibration.</p>
+                    </div>
+                    <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-2">Calibration Sample Trips</label>
+                        <Input
+                            type="number"
+                            step="1"
+                            value={form.calibration_sample_trips}
+                            onChange={(e) => setForm({ ...form, calibration_sample_trips: e.target.value })}
+                            placeholder="12"
+                            disabled={saving}
+                        />
+                        <p className="text-xs text-gray-500 mt-1">Number of controlled trips used to validate the model.</p>
+                    </div>
+                    <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-2">Max Prediction Error (%)</label>
+                        <Input
+                            type="number"
+                            step="0.01"
+                            value={form.calibration_max_error_pct}
+                            onChange={(e) => setForm({ ...form, calibration_max_error_pct: e.target.value })}
+                            placeholder="10.00"
+                            disabled={saving}
+                        />
+                        <p className="text-xs text-gray-500 mt-1">If average error exceeds this, recalibrate before launch.</p>
+                    </div>
+                    <div className="md:col-span-2">
+                        <label className="block text-sm font-medium text-gray-700 mb-2">Calibration Notes</label>
+                        <textarea
+                            className="min-h-24 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                            value={form.calibration_notes}
+                            onChange={(e) => setForm({ ...form, calibration_notes: e.target.value })}
+                            placeholder="Summary of test trips, conditions, and approval notes"
+                            disabled={saving}
+                        />
+                        <p className="text-xs text-gray-500 mt-1">Keep the pre-launch validation summary here for auditability.</p>
                     </div>
                 </CardContent>
             </Card>
