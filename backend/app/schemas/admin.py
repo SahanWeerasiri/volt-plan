@@ -311,6 +311,16 @@ class SessionAccessRequest(BaseModel):
     reason: str
 
 
+class ReferenceSyncFindingOut(BaseModel):
+    key: str
+    label: str
+    action: str
+    status: str
+    summary: str
+    details: dict | None = None
+    observed_at: datetime | None = None
+
+
 class DataProcessingRegisterOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 

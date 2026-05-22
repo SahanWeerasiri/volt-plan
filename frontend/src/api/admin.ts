@@ -4,6 +4,7 @@ import type {
 	BYDVehicle,
 	ChargerSpec,
 	AdminSession,
+	ReferenceSyncFinding,
 	EsgConfig,
 	EmissionFactor,
 	FinancingPartner,
@@ -85,6 +86,7 @@ export const accessAdminSession = (sessionId: string, reason: string): Promise<A
 		method: "POST",
 		body: { reason },
 	});
+export const listReferenceSyncFindings = (): Promise<ReferenceSyncFinding | null> => apiRequest("/admin/reference-sync-findings");
 
 export type DataProcessingRegister = {
 	id: string;

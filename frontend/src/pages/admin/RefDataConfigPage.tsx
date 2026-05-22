@@ -2,8 +2,9 @@ import { useEffect, useState } from "react";
 import { Button } from "../../components/ui/Button";
 import { Card, CardContent, CardHeader, CardTitle } from "../../components/ui/Card";
 import { Input } from "../../components/ui/Input";
-import { getRefConfig, updateRefConfig } from "../../api/admin";
+import { getRefConfig, listReferenceSyncFindings, updateRefConfig } from "../../api/admin";
 import type { RefDataConfig } from "../../types/admin";
+import type { ReferenceSyncFinding } from "../../types/admin";
 
 const initialForm = {
 	diesel_price_lkr: "",
@@ -14,11 +15,13 @@ const initialForm = {
 
 export const RefDataConfigPage = () => {
 	const [config, setConfig] = useState<RefDataConfig | null>(null);
+	const [finding, setFinding] = useState<ReferenceSyncFinding | null>(null);
 	const [form, setForm] = useState({ ...initialForm });
 
 	const load = async () => {
-		const data = await getRefConfig();
+		const [data, syncFinding] = await Promise.all([getRefConfig(), listReferenceSyncFindings()]);
 		setConfig(data);
+		setFinding(syncFinding);
 		if (data) {
 			setForm({
 				diesel_price_lkr: String(data.diesel_price_lkr ?? ""),
@@ -45,6 +48,82 @@ export const RefDataConfigPage = () => {
 
 	return (
 		<div className="space-y-6">
+			<Card className="shadow-soft border-amber-200 bg-amber-50/80">
+				<CardHeader>
+					<CardTitle className="text-base">Latest Automation Finding</CardTitle>
+				</CardHeader>
+				<CardContent className="space-y-3 text-sm text-gray-700">
+					<p>
+						This panel shows the newest audit-backed result from the backend reference-data sync job. Tariff values are change-detection only; tariff rows remain admin-controlled revision data.
+					</p>
+					{finding ? (
+						<div className="rounded-md border bg-white px-3 py-2 shadow-sm space-y-1">
+							<div className="flex flex-wrap items-center justify-between gap-2">
+								<p className="font-semibold text-gray-900">{finding.label}</p>
+								<p className="text-xs uppercase tracking-wide text-gray-500">{finding.status}</p>
+							</div>
+							<p>{finding.summary}</p>
+							{finding.details ? (
+								<div className="space-y-2 rounded border bg-gray-50 p-2 text-xs text-gray-600">
+									{finding.details.exchange_rate ? (
+										<p>
+											Exchange rate: USD/LKR {String(finding.details.exchange_rate.usd_to_lkr ?? "n/a")} {finding.details.exchange_rate.provider_updated_at ? `updated ${String(finding.details.exchange_rate.provider_updated_at)}` : ""}
+										</p>
+									) : null}
+									{finding.details.diesel_price ? (
+										<p>
+											Diesel estimate: {String(finding.details.diesel_price.diesel_price_lkr_per_litre_estimated ?? "n/a")} LKR/litre from Brent {String(finding.details.diesel_price.brent_crude_usd_per_barrel ?? "n/a")} USD/bbl
+										</p>
+									) : null}
+									{finding.details.pucsl_tariff ? (
+										<div className="space-y-1">
+											<p className="font-semibold text-gray-700">PUCSL tariff snapshot</p>
+											{finding.details.pucsl_tariff.parse_method ? <p>Parse method: {String(finding.details.pucsl_tariff.parse_method)}</p> : null}
+											{finding.details.pucsl_tariff.revision_page_scraped ? <p>Revision page: {String(finding.details.pucsl_tariff.revision_page_scraped)}</p> : null}
+											<p>{String(finding.details.pucsl_tariff.relevant_publications_found ?? 0)} related publications captured in the latest audit.</p>
+											{finding.details.pucsl_tariff.tariff_admin_panel_reminder ? <p>{String(finding.details.pucsl_tariff.tariff_admin_panel_reminder)}</p> : null}
+										</div>
+									) : null}
+									{finding.details.grid_emission ? (
+										<p>
+											Grid intensity: {String(finding.details.grid_emission.carbon_intensity_elec_kg_co2_per_kwh ?? "n/a")} kg CO2/kWh in {String(finding.details.grid_emission.latest_year ?? "n/a")}
+										</p>
+									) : null}
+									{finding.details.vcm_price ? (
+										<p>
+											VCM: {String(finding.details.vcm_price.status ?? "n/a")} - {String(finding.details.vcm_price.admin_action_required ?? "manual update required")}
+										</p>
+									) : null}
+									{finding.details.staleness_alert ? (
+										<p>Review queue: {JSON.stringify(finding.details.staleness_alert.sources_requiring_admin_review ?? [])}</p>
+									) : null}
+									{finding.details.pucsl_tariff?.tariff_categories ? (
+										<div className="space-y-2">
+											<p className="font-semibold text-gray-700">PUCSL tariff categories</p>
+											{Object.entries(finding.details.pucsl_tariff.tariff_categories as Record<string, any>).map(([code, category]) => (
+												<div key={code} className="rounded border bg-white p-2">
+													<p className="font-semibold text-gray-800">{code} - {String(category.name ?? "")}</p>
+													<p>{String(category.applicable_to ?? "")}</p>
+													<p>{String(category.volt_plan_usage ?? "")}</p>
+													<p>
+														Fixed {String(category.fixed_charge_lkr_per_month ?? "n/a")} | Energy {String(category.energy_charge_lkr_per_kwh ?? "n/a")} | Demand {String(category.demand_charge_lkr_per_kva_month ?? "n/a")} | FAS {String(category.fuel_adjustment_surcharge_pct ?? "n/a")}%
+													</p>
+												</div>
+											))}
+										</div>
+									) : null}
+								</div>
+							) : null}
+							{finding.observed_at ? (
+								<p className="text-xs text-gray-500">Observed: {new Date(finding.observed_at).toLocaleString()}</p>
+							) : null}
+						</div>
+					) : (
+						<p className="text-sm text-gray-500">No automation findings yet.</p>
+					)}
+				</CardContent>
+			</Card>
+
 			{/* Info Card */}
 			<Card className="border-blue-100 bg-blue-50">
 				<CardHeader>

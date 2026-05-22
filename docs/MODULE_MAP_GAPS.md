@@ -42,7 +42,7 @@
 - 1.4 — Personal Data Protection Act compliance superficially addressed - Done
 - 2.1 — Free tool creates a permanent credibility trap (buyer power) - Not relavant for now (user getting know about the admin configs- should be in the each module,and the PDF)
 - 2.2 — First-mover window has no formalised competitive monitoring - Not relavant for now
-- 3.1 — Manual data update dependency is a platform-threatening vulnerability
+- 3.1 — Manual data update dependency is a platform-threatening vulnerability - Done
 - 3.2 — No direct revenue model makes long-term investment justification impossible - Not relavant for now
 - 3.3 — JKCG sales team commercial fleet readiness not scoped - Done
 - 4.1 — No solution for post-conversion anxiety (Value Proposition gap) - Keep it as future task

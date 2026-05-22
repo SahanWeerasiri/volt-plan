@@ -17,6 +17,8 @@ pyotp
 python-multipart
 numpy-financial
 reportlab
+requests
+beautifulsoup4
 jinja2
 boto3
 sendgrid

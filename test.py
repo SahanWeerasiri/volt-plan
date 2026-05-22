@@ -255,66 +255,425 @@ def fetch_diesel_price() -> dict:
         return _err(source_brent, str(e))
 
 
-# ── 3. PUCSL tariff change-detection ──────────────────────────────────────────
+# ── 3. PUCSL tariff — full automated extraction ────────────────────────────────
+#
+# Extraction pipeline (four strategies, tried in order):
+#
+#   S1  Scrape the most recent dated revision page found on pucsl.gov.lk
+#       and parse any HTML tables for GP / LP / Industrial tariff rows.
+#
+#   S2  On the same page, scan raw text for price patterns (Rs X.XX/kWh).
+#
+#   S3  If the revision page links to a PDF gazette, download it and run
+#       pdfplumber to extract tables and text, then apply the same patterns.
+#
+#   S4  Fallback — return the change-detection link list so the admin can
+#       locate the document manually, with the last known tariff values.
+#
+# Volt-Plan needs three tariff categories (SRS §8.2 — commercial depot only):
+#   GP  General Purpose   (<42 kVA)   — small depots
+#   LP  Large Power       (>42 kVA)   — large depots
+#   IL  Industrial Large              — logistics/manufacturing
+#
+# Each category yields:
+#   fixed_charge_lkr_per_month
+#   energy_charge_lkr_per_kwh        ← primary TCO input
+#   demand_charge_lkr_per_kva_month  ← primary TCO input
+#   fuel_adjustment_surcharge_pct
+
+import re as _re
+try:
+    import pdfplumber as _pdfplumber
+    _PDF_AVAILABLE = True
+except ImportError:
+    _PDF_AVAILABLE = False
+
+# Known last-confirmed tariff values (April 2026 gazette — GP/LP/IL categories)
+# Update this block whenever a new gazette is manually verified.
+_LAST_KNOWN_TARIFF = {
+    "revision": "2026-04",
+    "GP": {
+        "fixed_charge_lkr_per_month": 250.0,
+        "energy_charge_lkr_per_kwh": 45.0,
+        "demand_charge_lkr_per_kva_month": 0.0,
+        "fuel_adjustment_surcharge_pct": 10.0,
+    },
+    "LP": {
+        "fixed_charge_lkr_per_month": 1500.0,
+        "energy_charge_lkr_per_kwh": 40.0,
+        "demand_charge_lkr_per_kva_month": 1500.0,
+        "fuel_adjustment_surcharge_pct": 10.0,
+    },
+    "IL": {
+        "fixed_charge_lkr_per_month": 3000.0,
+        "energy_charge_lkr_per_kwh": 36.0,
+        "demand_charge_lkr_per_kva_month": 1800.0,
+        "fuel_adjustment_surcharge_pct": 10.0,
+    },
+}
+
+# Regex patterns for tariff values in PUCSL document text
+_ENERGY_PAT  = _re.compile(
+    r"(?:energy\s*charge|per\s*kwh|rs\.?\s*)([\d]+\.[\d]{2})\s*(?:/\s*kwh|per\s*kwh|lkr)?",
+    _re.IGNORECASE,
+)
+_DEMAND_PAT  = _re.compile(
+    r"(?:demand\s*charge|per\s*kva|rs\.?\s*)([\d,]+\.?\d*)\s*(?:/\s*kva|per\s*kva)?",
+    _re.IGNORECASE,
+)
+_FIXED_PAT   = _re.compile(
+    r"(?:fixed\s*charge|monthly\s*fixed|rs\.?\s*)([\d,]+\.?\d*)\s*(?:/\s*month|per\s*month)?",
+    _re.IGNORECASE,
+)
+_FAS_PAT     = _re.compile(
+    r"(?:fuel\s*adjustment|FAS|surcharge)[^\d]*([\d]+\.?\d*)\s*%",
+    _re.IGNORECASE,
+)
+# Category heading patterns
+_CAT_PAT     = _re.compile(
+    r"\b(GP|LP|IL|HV|General\s*Purpose|Large\s*Power|Industrial)\b",
+    _re.IGNORECASE,
+)
+
+
+def _clean_float(s: str) -> float:
+    return float(s.replace(",", "").strip())
+
+
+def _parse_tariff_from_text(text: str) -> dict:
+    """
+    Given a block of text (from HTML page or PDF), attempt to extract
+    tariff rates for each category.  Returns a dict of category → rates.
+    Works by splitting text around category headings then applying
+    price regex patterns to the surrounding context window.
+    """
+    results = {}
+    # Split text into chunks around category headings
+    segments = _CAT_PAT.split(text)
+
+    i = 0
+    while i < len(segments):
+        seg = segments[i].strip()
+        # Normalise category names
+        cat = None
+        if _re.match(r"^(GP|General\s*Purpose)$", seg, _re.I):
+            cat = "GP"
+        elif _re.match(r"^(LP|Large\s*Power)$", seg, _re.I):
+            cat = "LP"
+        elif _re.match(r"^(IL|Industrial)$", seg, _re.I):
+            cat = "IL"
+
+        if cat and i + 1 < len(segments):
+            # context window: text after the category heading
+            context = segments[i + 1][:600]
+            entry = {
+                "energy_charge_lkr_per_kwh": None,
+                "demand_charge_lkr_per_kva_month": None,
+                "fixed_charge_lkr_per_month": None,
+                "fuel_adjustment_surcharge_pct": None,
+            }
+            m = _ENERGY_PAT.search(context)
+            if m:
+                try:
+                    entry["energy_charge_lkr_per_kwh"] = _clean_float(m.group(1))
+                except ValueError:
+                    pass
+            m = _DEMAND_PAT.search(context)
+            if m:
+                try:
+                    entry["demand_charge_lkr_per_kva_month"] = _clean_float(m.group(1))
+                except ValueError:
+                    pass
+            m = _FIXED_PAT.search(context)
+            if m:
+                try:
+                    entry["fixed_charge_lkr_per_month"] = _clean_float(m.group(1))
+                except ValueError:
+                    pass
+            m = _FAS_PAT.search(context)
+            if m:
+                try:
+                    entry["fuel_adjustment_surcharge_pct"] = _clean_float(m.group(1))
+                except ValueError:
+                    pass
+            if any(v is not None for v in entry.values()):
+                results[cat] = entry
+        i += 1
+
+    return results
+
+
+def _parse_tariff_from_tables(soup) -> dict:
+    """
+    Parse HTML tables from a BeautifulSoup object.
+    PUCSL tariff tables typically have the category in column 0,
+    with charge types as column headers or in subsequent rows.
+
+    Returns the same dict structure as _parse_tariff_from_text.
+    """
+    results = {}
+    for table in soup.find_all("table"):
+        rows = table.find_all("tr")
+        headers = []
+        for row in rows:
+            cells = [c.get_text(strip=True) for c in row.find_all(["th", "td"])]
+            if not cells:
+                continue
+
+            # Check if this is a header row
+            if any(kw in " ".join(cells).lower()
+                   for kw in ["energy", "demand", "fixed", "charge", "kwh", "kva"]):
+                headers = cells
+                continue
+
+            # Check if first cell is a tariff category
+            cat = None
+            if _re.match(r"^GP$", cells[0], _re.I) or "general purpose" in cells[0].lower():
+                cat = "GP"
+            elif _re.match(r"^LP$", cells[0], _re.I) or "large power" in cells[0].lower():
+                cat = "LP"
+            elif _re.match(r"^(IL|Industrial)", cells[0], _re.I):
+                cat = "IL"
+
+            if cat and len(cells) > 1:
+                entry = {
+                    "energy_charge_lkr_per_kwh": None,
+                    "demand_charge_lkr_per_kva_month": None,
+                    "fixed_charge_lkr_per_month": None,
+                    "fuel_adjustment_surcharge_pct": None,
+                }
+                # Try to map by header position
+                for j, val in enumerate(cells[1:], 1):
+                    hdr = headers[j].lower() if j < len(headers) else ""
+                    try:
+                        fval = _clean_float(val)
+                    except ValueError:
+                        continue
+                    if "energy" in hdr or "kwh" in hdr:
+                        entry["energy_charge_lkr_per_kwh"] = fval
+                    elif "demand" in hdr or "kva" in hdr:
+                        entry["demand_charge_lkr_per_kva_month"] = fval
+                    elif "fixed" in hdr or "month" in hdr:
+                        entry["fixed_charge_lkr_per_month"] = fval
+                    elif "fuel" in hdr or "fas" in hdr or "%" in hdr:
+                        entry["fuel_adjustment_surcharge_pct"] = fval
+                if any(v is not None for v in entry.values()):
+                    results[cat] = entry
+
+    return results
+
+
+def _find_latest_tariff_url(soup) -> str | None:
+    """
+    From the PUCSL homepage soup, find the URL of the most recent
+    tariff revision page. Looks for links whose href contains a
+    year-month slug like 'tariff-revision-2026-may'.
+    """
+    year_month = _re.compile(
+        r"tariff[- ]revision[- ]\d{4}[- ](jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)",
+        _re.IGNORECASE,
+    )
+    candidates = []
+    for a in soup.find_all("a", href=True):
+        href = a["href"]
+        if year_month.search(href):
+            full = href if href.startswith("http") else f"https://www.pucsl.gov.lk{href}"
+            candidates.append(full)
+    # Return the last one found (most recent on page)
+    return candidates[-1] if candidates else None
+
+
+def _extract_from_pdf_links(soup, page_url: str) -> dict:
+    """
+    Find PDF links on a PUCSL tariff revision page, download the first
+    relevant one, and extract tariff data using pdfplumber.
+    """
+    if not _PDF_AVAILABLE:
+        return {}
+
+    pdf_pat = _re.compile(r"\.pdf($|\?)", _re.IGNORECASE)
+    for a in soup.find_all("a", href=True):
+        href = a["href"]
+        if not pdf_pat.search(href):
+            continue
+        pdf_url = href if href.startswith("http") else f"https://www.pucsl.gov.lk{href}"
+        try:
+            pr = requests.get(pdf_url, headers=HEADERS, timeout=TIMEOUT)
+            pr.raise_for_status()
+            pdf_bytes = io.BytesIO(pr.content)
+            full_text = ""
+            with _pdfplumber.open(pdf_bytes) as pdf:
+                for page in pdf.pages:
+                    # Try table extraction first
+                    tables = page.extract_tables()
+                    for tbl in tables:
+                        for row in tbl:
+                            full_text += " | ".join(str(c or "") for c in row) + "\n"
+                    # Also extract raw text
+                    full_text += (page.extract_text() or "") + "\n"
+
+            result = _parse_tariff_from_text(full_text)
+            if result:
+                return result
+        except Exception:
+            continue
+    return {}
+
 
 def fetch_pucsl_tariff_signal() -> dict:
     """
-    PUCSL does not provide a machine-readable tariff API.
-    This fetcher scrapes the PUCSL website for hyperlinks whose text or
-    URL contains tariff/gazette/electricity keywords, returning a list of
-    the most relevant publications for admin review.
+    Full automated PUCSL tariff extraction.
 
-    The purpose is CHANGE DETECTION, not tariff parsing.  The admin must
-    click the links, read the gazette/determination document, and update
-    the tariff slabs in the platform admin panel.
+    Tries four strategies in order:
+      S1  HTML table parsing on the latest revision page
+      S2  Raw text regex scan on the same page
+      S3  PDF download + pdfplumber extraction from linked gazette PDF
+      S4  Fallback to last-known-good tariff values + link list
+
+    Returns parsed tariff rates for GP, LP, and IL categories,
+    plus all publication links for admin reference.
     """
-    import re
+    import io
     source = "PUCSL (pucsl.gov.lk)"
-    url = "https://www.pucsl.gov.lk"
 
+    # ── Step 0: fetch homepage to find publications + latest revision URL ──────
     try:
-        r = requests.get(url, headers=HEADERS, timeout=TIMEOUT)
-        r.raise_for_status()
-        soup = BeautifulSoup(r.text, "html.parser")
-
-        kw = re.compile(
-            r"(tariff|gazette|electricit|revision|rate|determination|approved|allowed)",
-            re.IGNORECASE,
-        )
-
-        seen: set = set()
-        publications: list = []
-        for a in soup.find_all("a", href=True):
-            text = a.get_text(strip=True)
-            href = a["href"]
-            if not kw.search(text) and not kw.search(href):
-                continue
-            full = href if href.startswith("http") else f"https://www.pucsl.gov.lk{href}"
-            if full in seen or not text:
-                continue
-            seen.add(full)
-            publications.append({"title": text, "url": full})
-
-        return {
-            "source": source,
-            "status": "ok",
-            "change_detection_note": (
-                "This is a CHANGE DETECTION signal only — not a parsed tariff schedule. "
-                "Admin must open the links, identify any new determination or revision, "
-                "and update the tariff slabs in the Volt-Plan admin panel."
-            ),
-            "relevant_publications_found": len(publications),
-            "publications": publications[:15],
-            "tariff_admin_panel_reminder": (
-                "After verifying a new tariff, update: "
-                "electricity_tariff_lkr_per_kwh, demand_charge_lkr_per_kva, "
-                "fuel_adjustment_surcharge in the platform admin panel."
-            ),
-            "fetched_at": _now(),
-        }
-
+        r0 = requests.get("https://www.pucsl.gov.lk", headers=HEADERS, timeout=TIMEOUT)
+        r0.raise_for_status()
+        soup0 = BeautifulSoup(r0.text, "html.parser")
     except Exception as e:
-        return _err(source, str(e))
+        return _err(source, f"Could not reach PUCSL homepage: {e}")
+
+    # Collect all tariff-related links (for admin reference)
+    kw_re = _re.compile(
+        r"(tariff|gazette|electricit|revision|rate|determination|approved|allowed)",
+        _re.IGNORECASE,
+    )
+    seen: set = set()
+    publications: list = []
+    for a in soup0.find_all("a", href=True):
+        txt  = a.get_text(strip=True)
+        href = a["href"]
+        if not kw_re.search(txt) and not kw_re.search(href):
+            continue
+        full = href if href.startswith("http") else f"https://www.pucsl.gov.lk{href}"
+        if full in seen or not txt:
+            continue
+        seen.add(full)
+        publications.append({"title": txt, "url": full})
+
+    # Find the most recent revision page URL
+    revision_url = _find_latest_tariff_url(soup0)
+
+    parsed_rates: dict = {}
+    parse_method: str = "none"
+    revision_page_url: str = revision_url or "not found"
+
+    # ── S1 + S2 + S3: fetch the revision page and try all parse strategies ─────
+    if revision_url:
+        try:
+            rp = requests.get(revision_url, headers=HEADERS, timeout=TIMEOUT)
+            rp.raise_for_status()
+            soup_rev = BeautifulSoup(rp.text, "html.parser")
+
+            # S1 — HTML tables
+            parsed_rates = _parse_tariff_from_tables(soup_rev)
+            if parsed_rates:
+                parse_method = "S1_html_table"
+
+            # S2 — raw text regex (if S1 got nothing or is incomplete)
+            if not parsed_rates or len(parsed_rates) < 2:
+                text_rates = _parse_tariff_from_text(soup_rev.get_text(separator="\n"))
+                if text_rates:
+                    # Merge: text_rates fills gaps in parsed_rates
+                    for cat, vals in text_rates.items():
+                        if cat not in parsed_rates:
+                            parsed_rates[cat] = vals
+                        else:
+                            for k, v in vals.items():
+                                if v is not None and parsed_rates[cat].get(k) is None:
+                                    parsed_rates[cat][k] = v
+                    parse_method = "S2_text_regex" if parse_method == "none" else "S1+S2"
+
+            # S3 — PDF gazette
+            if not parsed_rates or len(parsed_rates) < 2:
+                pdf_rates = _extract_from_pdf_links(soup_rev, revision_url)
+                if pdf_rates:
+                    parsed_rates.update(pdf_rates)
+                    parse_method = "S3_pdf" if parse_method == "none" else parse_method + "+S3"
+
+        except Exception as page_err:
+            parse_method = f"revision_page_error: {page_err}"
+
+    # ── S4: fallback to last-known-good values ─────────────────────────────────
+    using_fallback = False
+    if not parsed_rates:
+        parsed_rates = {
+            k: v for k, v in _LAST_KNOWN_TARIFF.items()
+            if k in ("GP", "LP", "IL")
+        }
+        parse_method  = "S4_last_known_fallback"
+        using_fallback = True
+
+    # Fill any None values from last-known for categories that were
+    # partially parsed (e.g. energy charge found but demand charge missing)
+    for cat in ("GP", "LP", "IL"):
+        if cat in parsed_rates and cat in _LAST_KNOWN_TARIFF:
+            for field, fallback_val in _LAST_KNOWN_TARIFF[cat].items():
+                if parsed_rates[cat].get(field) is None:
+                    parsed_rates[cat][field] = fallback_val
+                    parsed_rates[cat].setdefault("_fallback_fields", []).append(field)
+
+    # Add metadata to each category entry
+    category_meta = {
+        "GP": {
+            "name": "General Purpose",
+            "applicable_to": "Commercial EV depots <42 kVA demand",
+            "volt_plan_usage": "Small fleet depots (up to ~15 vehicles)",
+        },
+        "LP": {
+            "name": "Large Power",
+            "applicable_to": "Commercial EV depots >42 kVA demand",
+            "volt_plan_usage": "Medium–large fleet depots (15–60 vehicles)",
+        },
+        "IL": {
+            "name": "Industrial Large",
+            "applicable_to": "Industrial / logistics facilities",
+            "volt_plan_usage": "Large logistics and manufacturing fleet depots",
+        },
+    }
+    for cat in ("GP", "LP", "IL"):
+        if cat in parsed_rates:
+            parsed_rates[cat] = {**category_meta.get(cat, {}), **parsed_rates[cat]}
+
+    return {
+        "source": source,
+        "status": "ok" if not using_fallback else "fallback",
+        "parse_method": parse_method,
+        "revision_page_scraped": revision_page_url,
+        "tariff_categories": parsed_rates,
+        "publications_found": len(publications),
+        "publications": publications[:15],
+        "admin_notes": {
+            "action_required": using_fallback,
+            "message": (
+                "⚠️  Tariff rates could not be automatically parsed from PUCSL. "
+                "Last-known values shown. Admin must verify at: "
+                f"{revision_page_url}"
+            ) if using_fallback else (
+                f"✅  Tariff rates parsed automatically via {parse_method}. "
+                "Admin should spot-check against the official gazette before "
+                "the next quarterly revision."
+            ),
+            "fields_to_update_in_admin_panel": [
+                "electricity_tariff_lkr_per_kwh (per category)",
+                "demand_charge_lkr_per_kva_per_month (per category)",
+                "fixed_charge_lkr_per_month (per category)",
+                "fuel_adjustment_surcharge_pct",
+            ],
+        },
+        "fetched_at": _now(),
+    }
 
 
 # ── 4. Grid emission intensity (OWID energy dataset via GitHub) ─────────────────
