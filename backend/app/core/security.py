@@ -77,7 +77,7 @@ async def verify_asgardio_token(token: str) -> Dict[str, Any]:
                     raise Exception("Invalid token audience")
         
         # Get JWKS and verify signature
-        jwks = await get_asgardio_jwks()
+        # jwks = await get_asgardio_jwks()
         
         # For simplicity, we're trusting the token structure here
         # In production, implement full JWKS verification

@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { getDashboard } from "../api/dashboard";
 import type { DashboardKpi, SavedSession, ReportRecord } from "../types/common";
-import { PageHeader } from "../components/layout/PageHeader";
 import { MetricCard } from "../components/shared/MetricCard";
 import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/Card";
 import { Button } from "../components/ui/Button";
@@ -9,6 +8,7 @@ import { Badge } from "../components/ui/Badge";
 import { formatDate } from "../utils/formatters";
 import { Link } from "react-router-dom";
 import { useAuthStore } from "../store/authStore";
+import { BarChart3, FileText, Sparkles, Clock3, ShieldCheck, TrendingUp } from "lucide-react";
 
 export const DashboardPage = () => {
 	const { user } = useAuthStore();
@@ -108,20 +108,71 @@ export const DashboardPage = () => {
 
 	return (
 		<div className="space-y-6">
-			<PageHeader
-				title="Dashboard"
-				description="Monitor activity, sessions, and reports across modules."
-				actions={
-					<Button asChild>
-						<Link to="/modules/tco">Start new analysis</Link>
-					</Button>
-				}
-			/>
+			<div className="relative overflow-hidden rounded-3xl border border-white/60 bg-gradient-to-br from-[#f7fbff] via-white to-[#eef4fb] p-6 shadow-[0_20px_50px_rgba(11,20,38,0.08)] sm:p-8">
+				<div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(2,40,89,0.08),transparent_28%),radial-gradient(circle_at_bottom_left,rgba(28,203,240,0.10),transparent_30%)]" />
+				<div className="relative flex flex-wrap items-start justify-between gap-6">
+					<div className="max-w-2xl space-y-3">
+						<div className="inline-flex items-center gap-2 rounded-full border border-[#bcd3ea] bg-white/80 px-3 py-1 text-xs font-semibold uppercase tracking-[0.14em] text-[#0b3a7a]">
+							<Sparkles className="h-3.5 w-3.5" />
+							Operations Overview
+						</div>
+						<div className="space-y-2">
+							<h1 className="text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
+								Dashboard
+							</h1>
+							<p className="max-w-xl text-sm leading-relaxed text-muted-foreground sm:text-base">
+								Monitor activity, sessions, and reports across modules from one place.
+							</p>
+						</div>
+						<div className="flex flex-wrap gap-3">
+							<Button asChild className="shadow-sm">
+								<Link to="/modules/tco">Start new analysis</Link>
+							</Button>
+							<Button asChild variant="outline" className="border-[#c9d8ea] bg-white/70">
+								<Link to="/reports">View reports</Link>
+							</Button>
+						</div>
+					</div>
+
+					<div className="grid min-w-[280px] gap-3 sm:grid-cols-3 lg:min-w-[420px] lg:grid-cols-3">
+						<div className="rounded-2xl border border-white/70 bg-white/70 p-4 shadow-sm backdrop-blur">
+							<p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+								Sessions
+							</p>
+							<p className="mt-2 text-3xl font-semibold text-foreground">{sessions.length}</p>
+							<div className="mt-2 flex items-center gap-2 text-xs text-muted-foreground">
+								<BarChart3 className="h-3.5 w-3.5" />
+								Live activity
+							</div>
+						</div>
+						<div className="rounded-2xl border border-white/70 bg-white/70 p-4 shadow-sm backdrop-blur">
+							<p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+								Reports
+							</p>
+							<p className="mt-2 text-3xl font-semibold text-foreground">{reports.length}</p>
+							<div className="mt-2 flex items-center gap-2 text-xs text-muted-foreground">
+								<FileText className="h-3.5 w-3.5" />
+								Generated
+							</div>
+						</div>
+						<div className="rounded-2xl border border-white/70 bg-white/70 p-4 shadow-sm backdrop-blur">
+							<p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+								Status
+							</p>
+							<p className="mt-2 text-3xl font-semibold text-foreground">{loading ? "..." : "Ready"}</p>
+							<div className="mt-2 flex items-center gap-2 text-xs text-muted-foreground">
+								<ShieldCheck className="h-3.5 w-3.5" />
+								System healthy
+							</div>
+						</div>
+					</div>
+				</div>
+			</div>
 
 			<div className="grid gap-4 md:grid-cols-3">
-				<MetricCard label="Total Sessions" value={String(sessions.length)} />
-				<MetricCard label="Total Reports" value={String(reports.length)} />
-				<MetricCard label="Status" value={loading ? "Loading..." : "Ready"} />
+				<MetricCard label="Total Sessions" value={String(sessions.length)} helper="All modules combined" />
+				<MetricCard label="Total Reports" value={String(reports.length)} helper="Generated across workflows" />
+				<MetricCard label="System Status" value={loading ? "Loading..." : "Ready"} helper="Dashboard data refreshed" />
 			</div>
 
 			{user?.role === "admin" ? (
@@ -195,12 +246,20 @@ export const DashboardPage = () => {
 				</Card>
 			) : null}
 
-			<div className="grid gap-6 lg:grid-cols-2">
-				<Card className="shadow-soft">
-					<CardHeader>
-						<CardTitle>Recent sessions</CardTitle>
+			<div className="grid gap-6 lg:grid-cols-[1.15fr_0.85fr]">
+				<Card className="overflow-hidden border border-white/70 bg-white/80 shadow-[0_18px_40px_rgba(11,20,38,0.06)]">
+					<CardHeader className="border-b border-slate-100 bg-gradient-to-r from-[#f8fbff] to-white">
+						<div className="flex items-center justify-between gap-3">
+							<div>
+								<CardTitle>Recent sessions</CardTitle>
+								<p className="mt-1 text-sm text-muted-foreground">The latest saved analysis sessions.</p>
+							</div>
+							<div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#f4f8fc] text-[#0b3a7a]">
+								<Clock3 className="h-4 w-4" />
+							</div>
+						</div>
 					</CardHeader>
-					<CardContent>
+					<CardContent className="p-5 sm:p-6">
 						{loading ? (
 							<div className="space-y-2">
 								{[...Array(3)].map((_, i) => (
@@ -212,29 +271,33 @@ export const DashboardPage = () => {
 								{sessions.slice(0, 5).map((session) => (
 									<div
 										key={session.id}
-										className="flex items-center justify-between rounded-lg border bg-background px-4 py-3 hover:bg-muted/30 transition-colors"
+										className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200/80 bg-gradient-to-r from-white to-[#fbfdff] px-4 py-4 transition-colors hover:border-[#bcd3ea] hover:bg-[#f8fbff]"
 									>
 										<div className="min-w-0 flex-1">
-											<p className="text-sm font-semibold text-foreground truncate">
+											<div className="flex flex-wrap items-center gap-2">
+												<p className="truncate text-sm font-semibold text-foreground">
 												{session.sessionName || "Untitled"}
-											</p>
-											<p className="text-xs text-muted-foreground">{getModuleLabel(session.module)}</p>
+												</p>
+												<Badge variant="secondary" className="text-[10px] uppercase tracking-wide">
+													{getModuleLabel(session.module)}
+												</Badge>
+											</div>
 											{getSessionOwnerLabel(session) ? (
-												<p className="text-xs text-muted-foreground">{getSessionOwnerLabel(session)}</p>
+												<p className="mt-1 text-xs text-muted-foreground">{getSessionOwnerLabel(session)}</p>
 											) : null}
 										</div>
 										<Button
 											asChild
 											variant="ghost"
 											size="sm"
-											className="ml-2 whitespace-nowrap"
+											className="ml-2 shrink-0 whitespace-nowrap"
 										>
 											<Link to={getModuleLink(session.module, session.id)}>
 												Load
 											</Link>
 										</Button>
 										{session.isAssignedClientSession ? (
-											<Badge variant="secondary" className="ml-2 whitespace-nowrap">
+											<Badge variant="secondary" className="ml-2 shrink-0 whitespace-nowrap">
 												Assigned client
 											</Badge>
 										) : null}
@@ -247,11 +310,19 @@ export const DashboardPage = () => {
 					</CardContent>
 				</Card>
 
-				<Card className="shadow-soft">
-					<CardHeader>
-						<CardTitle>Recent reports</CardTitle>
+				<Card className="overflow-hidden border border-white/70 bg-white/80 shadow-[0_18px_40px_rgba(11,20,38,0.06)]">
+					<CardHeader className="border-b border-slate-100 bg-gradient-to-r from-[#f8fbff] to-white">
+						<div className="flex items-center justify-between gap-3">
+							<div>
+								<CardTitle>Recent reports</CardTitle>
+								<p className="mt-1 text-sm text-muted-foreground">Recent outputs ready for review.</p>
+							</div>
+							<div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#f4f8fc] text-[#0b3a7a]">
+								<TrendingUp className="h-4 w-4" />
+							</div>
+						</div>
 					</CardHeader>
-					<CardContent>
+					<CardContent className="p-5 sm:p-6">
 						{loading ? (
 							<div className="space-y-2">
 								{[...Array(3)].map((_, i) => (
@@ -263,14 +334,12 @@ export const DashboardPage = () => {
 								{reports.slice(0, 5).map((report) => (
 									<div
 										key={report.id}
-										className="flex items-center justify-between rounded-lg border bg-background px-4 py-3 hover:bg-muted/30 transition-colors"
+										className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200/80 bg-gradient-to-r from-white to-[#fbfdff] px-4 py-4 transition-colors hover:border-[#bcd3ea] hover:bg-[#f8fbff]"
 									>
 										<div className="min-w-0 flex-1">
-											<p className="text-sm font-semibold text-foreground truncate">
-												{report.clientName}
-											</p>
-											<div className="flex items-center gap-2 mt-1">
-												<Badge variant={getReportTypeBadgeVariant(report.reportType)} className="text-xs">
+											<p className="truncate text-sm font-semibold text-foreground">{report.clientName}</p>
+											<div className="mt-1 flex items-center gap-2">
+												<Badge variant={getReportTypeBadgeVariant(report.reportType)} className="text-[10px] uppercase tracking-wide">
 													{getReportTypeLabel(report.reportType)}
 												</Badge>
 												<span className="text-xs text-muted-foreground">

@@ -7,16 +7,22 @@ type ProtectedRouteProps = {
 };
 
 export const ProtectedRoute = ({ requiredRole }: ProtectedRouteProps) => {
-	const { user, accessToken } = useAuthStore();
+	const { user, accessToken, loading } = useAuthStore();
 
-	// Check for valid Asgardio token in sessionStorage
-	const token = sessionStorage.getItem("asgardio_token") || accessToken;
+	const token = sessionStorage.getItem("asgardeo_token") || accessToken;
+	const cachedUser = sessionStorage.getItem("portal_user");
+	const hasSession = Boolean(token || cachedUser || user);
 
-	if (!user || !token) {
+	// Still loading — render nothing (no redirect, no content)
+	if (loading) {
+		return null;
+	}
+
+	if (!hasSession) {
 		return <Navigate to="/" replace />;
 	}
 
-	if (requiredRole && user.role !== requiredRole) {
+	if (requiredRole && user?.role && user.role !== requiredRole) {
 		return <Navigate to="/dashboard" replace />;
 	}
 

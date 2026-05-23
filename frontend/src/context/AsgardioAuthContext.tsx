@@ -22,10 +22,27 @@ export function AsgardioAuthProvider({ children }: { children: ReactNode }) {
 	const setLoading = useAuthStore((state) => state.setLoading);
 	const setError = useAuthStore((state) => state.setError);
 	const clearAuthStore = useAuthStore((state) => state.logout);
-	const [portalUser, setPortalUser] = useState<User | null>(null);
-	const [token, setToken] = useState<string | null>(null);
+	const [portalUser, setPortalUser] = useState<User | null>(() => {
+		const cached = sessionStorage.getItem("portal_user");
+		if (!cached) return null;
+		try {
+			return JSON.parse(cached) as User;
+		} catch {
+			return null;
+		}
+	});
+	const [token, setToken] = useState<string | null>(() => sessionStorage.getItem("asgardeo_token"));
 	const [isFetchingUser, setIsFetchingUser] = useState(false);
 	const syncInProgressRef = useRef(false);
+
+
+	useEffect(() => {
+		const cachedToken = sessionStorage.getItem("asgardeo_token");
+		if (cachedToken) {
+			setTokenAccessor(() => cachedToken);
+		}
+	}, []);
+
 
 	const fetchPortalUser = useCallback(
 		async (accessToken: string) => {
@@ -35,6 +52,8 @@ export function AsgardioAuthProvider({ children }: { children: ReactNode }) {
 				const response = await syncUser({ token: accessToken });
 				setPortalUser(response.user);
 				setToken(accessToken);
+				sessionStorage.setItem("portal_user", JSON.stringify(response.user));
+				sessionStorage.setItem("asgardeo_token", accessToken);
 				setUser(response.user);
 				setAccessToken(accessToken);
 				setError(null);
@@ -53,22 +72,36 @@ export function AsgardioAuthProvider({ children }: { children: ReactNode }) {
 	);
 
 	useEffect(() => {
-		if (asgardeo.isLoading) {
-			setLoading(true);
+		// SDK still booting — only set loading if we don't have a cached session
+		if (!asgardeo.isInitialized || asgardeo.isLoading) {
+			if (!portalUser || !token) {
+				setLoading(true);
+			}
 			return;
 		}
 
+		// SDK is ready and user is NOT signed in — clear everything
 		if (!asgardeo.isSignedIn) {
 			syncInProgressRef.current = false;
 			setLoading(false);
-			setPortalUser(null);
-			setToken(null);
-			setTokenAccessor(() => null);
-			clearAuthStore();
+			if (portalUser || token) {
+				setPortalUser(null);
+				setToken(null);
+				setTokenAccessor(() => null);
+				clearAuthStore();
+			}
 			return;
 		}
 
-		setLoading(true);
+		// SDK says user IS signed in — sync with backend
+		if (syncInProgressRef.current) return;
+
+		// Only block the UI with a loading state if we don't have a cached session
+		const hasCache = portalUser && token;
+		if (!hasCache) {
+			setLoading(true);
+		}
+
 		void (async () => {
 			try {
 				const accessToken = await asgardeo.getAccessToken();
@@ -76,10 +109,8 @@ export function AsgardioAuthProvider({ children }: { children: ReactNode }) {
 					throw new Error("Asgardeo did not return an access token");
 				}
 
-				if (!syncInProgressRef.current) {
-					syncInProgressRef.current = true;
-					await fetchPortalUser(accessToken);
-				}
+				syncInProgressRef.current = true;
+				await fetchPortalUser(accessToken);
 			} catch (error) {
 				syncInProgressRef.current = false;
 				setPortalUser(null);
@@ -90,7 +121,8 @@ export function AsgardioAuthProvider({ children }: { children: ReactNode }) {
 				setLoading(false);
 			}
 		})();
-	}, [asgardeo, clearAuthStore, fetchPortalUser, setError, setLoading]);
+	// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [asgardeo.isInitialized, asgardeo.isLoading, asgardeo.isSignedIn]);
 
 	useEffect(() => {
 		setTokenAccessor(() => token);
@@ -105,6 +137,7 @@ export function AsgardioAuthProvider({ children }: { children: ReactNode }) {
 		setToken(null);
 		syncInProgressRef.current = false;
 		setTokenAccessor(() => null);
+		sessionStorage.removeItem("portal_user");
 		clearAuthStore();
 		void asgardeo.signOut();
 	}, [asgardeo, clearAuthStore]);
@@ -125,9 +158,9 @@ export function AsgardioAuthProvider({ children }: { children: ReactNode }) {
 			logout,
 			getToken,
 			isAuthenticated: !!portalUser,
-			isLoading: asgardeo.isLoading || isFetchingUser,
+			isLoading: (!portalUser || !token) && (!asgardeo.isInitialized || asgardeo.isLoading || isFetchingUser),
 		}),
-		[asgardeo.isLoading, getToken, isFetchingUser, login, logout, portalUser]
+		[asgardeo.isInitialized, asgardeo.isLoading, getToken, isFetchingUser, login, logout, portalUser, token]
 	);
 
 	return <AsgardioAuthContext.Provider value={value}>{children}</AsgardioAuthContext.Provider>;
