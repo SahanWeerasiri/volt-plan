@@ -14,6 +14,7 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
     <AsgardeoProvider
       clientId={import.meta.env.VITE_ASGARDIO_CLIENT_ID}
       baseUrl={import.meta.env.VITE_ASGARDIO_BASE_URL}
+      storage="sessionStorage"
     >
       <BrowserRouter>
         <AsgardioAuthProvider>

@@ -12,19 +12,15 @@ export const CallbackPage = () => {
 	useEffect(() => {
 		setLoading(isLoading);
 
+		// Still loading — don't redirect yet
+		if (isLoading) return;
+
 		if (isAuthenticated) {
 			navigate("/dashboard", { replace: true });
-			return;
+		} else {
+			setError("Authentication failed");
+			navigate("/", { replace: true });
 		}
-
-		const timer = window.setTimeout(() => {
-			if (!isAuthenticated && !isLoading) {
-				setError("Authentication failed");
-				navigate("/", { replace: true });
-			}
-		}, 1500);
-
-		return () => window.clearTimeout(timer);
 	}, [isAuthenticated, isLoading, navigate, setError, setLoading]);
 
 	return (

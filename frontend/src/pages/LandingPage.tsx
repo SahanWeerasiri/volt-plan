@@ -11,11 +11,26 @@ export const LandingPage = () => {
   const { login } = useAsgardioAuth();
   const activeSection = location.hash || "#platform";
 
+  // Detect if we just came back from Asgardeo (OAuth redirect with code param)
+  const isReturningFromAuth = new URLSearchParams(location.search).has("code");
+
   useEffect(() => {
-    if (user) {
-      navigate("/dashboard");
+    if (!loading && user) {
+      navigate("/dashboard", { replace: true });
     }
-  }, [user, navigate]);
+  }, [user, loading, navigate]);
+
+  // Show loading spinner while processing auth callback or while loading
+  if (isReturningFromAuth || (loading && (user || sessionStorage.getItem("portal_user")))) {
+    return (
+      <div className="flex items-center justify-center min-h-screen bg-[#f5f7fb]">
+        <div className="flex flex-col items-center gap-4">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#022859]"></div>
+          <p className="text-slate-600 font-medium">Signing you in...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-[#f5f7fb] text-[#0b1426]">
