@@ -78,12 +78,8 @@ export default function AccountSettings() {
             </div>
 
             <div className="rounded-lg border bg-card p-4 shadow-soft">
-                <Button
-                    size="sm"
-                    onClick={() => handleDownload(request.id, request.drive_download_url!)}
-                    disabled={downloadLoadingRequestId === request.id}
-                >
-                    {downloadLoadingRequestId === request.id ? "Opening..." : "Download export"}
+                <h3 className="text-lg font-medium">Download exports</h3>
+                <p className="text-sm text-muted-foreground mt-1">
                     These are the export packages approved by an admin and ready for download until their link expires.
                 </p>
                 <ul className="mt-3 space-y-2">
