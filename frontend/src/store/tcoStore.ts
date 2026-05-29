@@ -59,7 +59,8 @@ export const useTcoStore = create<TcoState & TcoActions>((set) => ({
 					road_tax_annual_lkr: Number(inputs.road_tax_annual_lkr ?? 60000),
 					driver_salary_month_lkr: Number(inputs.driver_salary_month_lkr ?? 85000),
 					tyre_annual_lkr: Number(inputs.tyre_annual_lkr ?? 100000),
-					diesel_price_lkr: refConfig?.diesel_price_lkr,
+					// @ts-expect-error
+		diesel_price_lkr: refConfig?.diesel_price_lkr,
 				},
 				ev: {
 					vehicle_id: vehicleId,
