@@ -112,7 +112,7 @@ export const DashboardPage = () => {
 				<div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(2,40,89,0.08),transparent_28%),radial-gradient(circle_at_bottom_left,rgba(28,203,240,0.10),transparent_30%)]" />
 				<div className="relative flex flex-wrap items-start justify-between gap-6">
 					<div className="max-w-2xl space-y-3">
-						<div className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 text-white px-3 py-1 text-xs font-semibold uppercase tracking-[0.14em] backdrop-blur-md">
+						<div className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs font-semibold uppercase tracking-[0.14em] text-card-foreground backdrop-blur-md">
 							<Sparkles className="h-3.5 w-3.5" />
 							Operations Overview
 						</div>
@@ -128,14 +128,14 @@ export const DashboardPage = () => {
 							<Button asChild className="shadow-sm">
 								<Link to="/modules/tco">Start new analysis</Link>
 							</Button>
-							<Button asChild variant="outline" className="border-white/20 bg-white/5 text-white hover:bg-white/10">
+							<Button asChild variant="outline" className="border-white/10 bg-white/5 text-card-foreground hover:bg-white/10">
 								<Link to="/reports">View reports</Link>
 							</Button>
 						</div>
 					</div>
 
 					<div className="grid min-w-[280px] gap-3 sm:grid-cols-3 lg:min-w-[420px] lg:grid-cols-3">
-						<div className="rounded-2xl border border-white/10 bg-white/10 p-4 shadow-soft backdrop-blur-md text-white">
+							<div className="rounded-2xl border border-white/10 bg-white/5 p-4 shadow-soft backdrop-blur-md text-card-foreground">
 							<p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
 								Sessions
 							</p>
@@ -145,7 +145,7 @@ export const DashboardPage = () => {
 								Live activity
 							</div>
 						</div>
-						<div className="rounded-2xl border border-white/10 bg-white/10 p-4 shadow-soft backdrop-blur-md text-white">
+							<div className="rounded-2xl border border-white/10 bg-white/5 p-4 shadow-soft backdrop-blur-md text-card-foreground">
 							<p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
 								Reports
 							</p>
@@ -155,7 +155,7 @@ export const DashboardPage = () => {
 								Generated
 							</div>
 						</div>
-						<div className="rounded-2xl border border-white/10 bg-white/10 p-4 shadow-soft backdrop-blur-md text-white">
+							<div className="rounded-2xl border border-white/10 bg-white/5 p-4 shadow-soft backdrop-blur-md text-card-foreground">
 							<p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
 								Status
 							</p>
@@ -176,7 +176,7 @@ export const DashboardPage = () => {
 			</div>
 
 			{user?.role === "admin" ? (
-				<Card className="shadow-soft border-white/10 bg-white/5 backdrop-blur-md text-white">
+				<Card className="shadow-soft border-white/10 bg-card/70 backdrop-blur-md text-card-foreground">
 					<CardHeader>
 						<div className="flex flex-wrap items-center justify-between gap-3">
 							<CardTitle>Volt-Plan KPI Watchlist</CardTitle>
@@ -207,7 +207,7 @@ export const DashboardPage = () => {
 			) : null}
 
 			{user?.role === "sales_rep" ? (
-				<Card className="shadow-soft border-white/10 bg-white/5 backdrop-blur-md text-white">
+				<Card className="shadow-soft border-white/10 bg-card/70 backdrop-blur-md text-card-foreground">
 					<CardHeader>
 						<CardTitle>Sales Rep View</CardTitle>
 					</CardHeader>
@@ -221,7 +221,7 @@ export const DashboardPage = () => {
 							</p>
 						</div>
 						{somCapacity ? (
-							<div className="rounded-lg border-white/10 bg-white/5 backdrop-blur-md px-4 py-3">
+							<div className="rounded-lg border-white/10 bg-white/5 backdrop-blur-md px-4 py-3 text-card-foreground">
 								<p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
 									Year 1 SOM ceiling
 								</p>
@@ -247,14 +247,14 @@ export const DashboardPage = () => {
 			) : null}
 
 			<div className="grid gap-6 lg:grid-cols-[1.15fr_0.85fr]">
-				<Card className="overflow-hidden border border-white/10 bg-white/5 backdrop-blur-xl shadow-soft text-white">
+				<Card className="overflow-hidden border border-white/10 bg-card/70 backdrop-blur-xl shadow-soft text-card-foreground">
 					<CardHeader className="border-b border-white/10 bg-white/5 backdrop-blur-md">
 						<div className="flex items-center justify-between gap-3">
 							<div>
 								<CardTitle>Recent sessions</CardTitle>
 								<p className="mt-1 text-sm text-muted-foreground">The latest saved analysis sessions.</p>
 							</div>
-							<div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/20 text-white">
+								<div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/15 text-primary-foreground">
 								<Clock3 className="h-4 w-4" />
 							</div>
 						</div>
@@ -271,7 +271,7 @@ export const DashboardPage = () => {
 								{sessions.slice(0, 5).map((session) => (
 									<div
 										key={session.id}
-										className="flex items-center justify-between gap-3 rounded-2xl border border-white/10 bg-white/5 px-4 py-4 transition-colors hover:border-white/20 hover:bg-white/10 backdrop-blur-md"
+										className="flex items-center justify-between gap-3 rounded-2xl border border-white/10 bg-white/5 px-4 py-4 transition-colors hover:border-white/20 hover:bg-white/10 backdrop-blur-md text-card-foreground"
 									>
 										<div className="min-w-0 flex-1">
 											<div className="flex flex-wrap items-center gap-2">
@@ -310,14 +310,14 @@ export const DashboardPage = () => {
 					</CardContent>
 				</Card>
 
-				<Card className="overflow-hidden border border-white/10 bg-white/5 backdrop-blur-xl shadow-soft text-white">
+				<Card className="overflow-hidden border border-white/10 bg-card/70 backdrop-blur-xl shadow-soft text-card-foreground">
 					<CardHeader className="border-b border-white/10 bg-white/5 backdrop-blur-md">
 						<div className="flex items-center justify-between gap-3">
 							<div>
 								<CardTitle>Recent reports</CardTitle>
 								<p className="mt-1 text-sm text-muted-foreground">Recent outputs ready for review.</p>
 							</div>
-							<div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/20 text-white">
+								<div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/15 text-primary-foreground">
 								<TrendingUp className="h-4 w-4" />
 							</div>
 						</div>
@@ -334,7 +334,7 @@ export const DashboardPage = () => {
 								{reports.slice(0, 5).map((report) => (
 									<div
 										key={report.id}
-										className="flex items-center justify-between gap-3 rounded-2xl border border-white/10 bg-white/5 px-4 py-4 transition-colors hover:border-white/20 hover:bg-white/10 backdrop-blur-md"
+										className="flex items-center justify-between gap-3 rounded-2xl border border-white/10 bg-white/5 px-4 py-4 transition-colors hover:border-white/20 hover:bg-white/10 backdrop-blur-md text-card-foreground"
 									>
 										<div className="min-w-0 flex-1">
 											<p className="truncate text-sm font-semibold text-foreground">{report.clientName}</p>
