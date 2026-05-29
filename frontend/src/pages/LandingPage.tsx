@@ -71,9 +71,14 @@ export const LandingPage = () => {
       if (!ticking) {
         window.requestAnimationFrame(() => {
           const scrollY = window.scrollY;
-          const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
-          const progress = maxScroll > 0 ? Math.min(Math.max(scrollY / maxScroll, 0), 1) : 0;
-          const currentFrame = Math.max(1, Math.min(totalFrames, Math.ceil(progress * totalFrames)));
+          const maxScroll =
+            document.documentElement.scrollHeight - window.innerHeight;
+          const progress =
+            maxScroll > 0 ? Math.min(Math.max(scrollY / maxScroll, 0), 1) : 0;
+          const currentFrame = Math.max(
+            1,
+            Math.min(totalFrames, Math.ceil(progress * totalFrames)),
+          );
           setFrameIndex(currentFrame);
           ticking = false;
         });
@@ -93,12 +98,15 @@ export const LandingPage = () => {
     }
   }, [user, loading, navigate]);
 
-  if (isReturningFromAuth || (loading && (user || sessionStorage.getItem("portal_user")))) {
+  if (
+    isReturningFromAuth ||
+    (loading && (user || sessionStorage.getItem("portal_user")))
+  ) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#f5f7fb]">
+      <div className="flex min-h-screen items-center justify-center bg-[#0C4A6E]">
         <div className="flex flex-col items-center gap-4">
           <div className="h-12 w-12 animate-spin rounded-full border-b-2 border-[#0EA5E9]" />
-          <p className="font-medium text-slate-600">Signing you in...</p>
+          <p className="font-medium text-white">Signing you in...</p>
         </div>
       </div>
     );
@@ -108,10 +116,10 @@ export const LandingPage = () => {
     <div className="relative min-h-screen overflow-x-hidden text-white">
       {/* FIXED BACKGROUND ANIMATION */}
       <div className="fixed inset-0 -z-10 bg-[#0C4A6E]">
-        <img 
-          src={`/landing/hero-frames/frame-${frameIndex.toString().padStart(3, "0")}.jpg`} 
-          alt="Fleet Animation Sequence" 
-          className="absolute inset-0 h-full w-full object-cover opacity-80" 
+        <img
+          src={`/landing/hero-frames/frame-${frameIndex.toString().padStart(3, "0")}.jpg`}
+          alt="Fleet Animation Sequence"
+          className="absolute inset-0 h-full w-full object-cover opacity-80"
         />
         <div className="absolute inset-0 bg-[#0C4A6E]/80 mix-blend-multiply" />
       </div>
@@ -176,12 +184,15 @@ export const LandingPage = () => {
                 Next-Gen Fleet Intelligence
               </span>
               <h1 className="mt-8 text-5xl font-extrabold leading-[1.05] tracking-tight text-white sm:text-6xl lg:text-7xl">
-                Powering the <span className="text-[#38BDF8]">Future</span> of Your Fleet
+                Powering the <span className="text-[#38BDF8]">Future</span> of
+                Your Fleet
               </h1>
               <p className="mt-6 max-w-xl text-lg leading-relaxed text-[#BAE6FD] sm:text-xl">
-                Accelerate your transition to sustainable transport with industrial-grade analytics, precise TCO modeling, and 3D simulation tools.
+                Accelerate your transition to sustainable transport with
+                industrial-grade analytics, precise TCO modeling, and 3D
+                simulation tools.
               </p>
-              
+
               <div className="mt-10 flex flex-wrap gap-4">
                 <button
                   onClick={login}
@@ -189,9 +200,7 @@ export const LandingPage = () => {
                 >
                   Start Simulation
                 </button>
-                <button
-                  className="rounded-full bg-white/10 px-8 py-4 text-base font-bold text-white shadow-sm ring-1 ring-white/30 backdrop-blur-md transition-all hover:bg-white/20"
-                >
+                <button className="rounded-full bg-white/10 px-8 py-4 text-base font-bold text-white shadow-sm ring-1 ring-white/30 backdrop-blur-md transition-all hover:bg-white/20">
                   View Demo
                 </button>
               </div>
@@ -203,8 +212,12 @@ export const LandingPage = () => {
                   ["24/7", "Fleet visibility"],
                 ].map(([value, label]) => (
                   <div key={label}>
-                    <div className="text-3xl font-extrabold text-white">{value}</div>
-                    <div className="mt-1 text-sm font-semibold text-[#BAE6FD]">{label}</div>
+                    <div className="text-3xl font-extrabold text-white">
+                      {value}
+                    </div>
+                    <div className="mt-1 text-sm font-semibold text-[#BAE6FD]">
+                      {label}
+                    </div>
                   </div>
                 ))}
               </div>
@@ -213,13 +226,17 @@ export const LandingPage = () => {
         </section>
 
         {/* PLATFORM HIGHLIGHTS */}
-        <section id="platform" className="relative z-20 mt-16 bg-white/5 backdrop-blur-xl border-y border-white/10 py-24 shadow-2xl">
+        <section
+          id="platform"
+          className="relative z-20 mt-16 bg-white/5 backdrop-blur-xl border-y border-white/10 py-24 shadow-2xl"
+        >
           <div className="mx-auto max-w-[1700px] px-4 text-center sm:px-6 lg:px-10">
             <h2 className="text-4xl font-extrabold tracking-tight text-white sm:text-5xl">
               Industrial Intelligence
             </h2>
             <p className="mt-4 text-lg font-medium text-[#BAE6FD]">
-              The tools you need to transition from ICE to EV with total confidence.
+              The tools you need to transition from ICE to EV with total
+              confidence.
             </p>
             <div className="mt-16 grid gap-8 md:grid-cols-3">
               {platformHighlights.map((item, i) => (
@@ -270,7 +287,9 @@ export const LandingPage = () => {
                   </div>
                   <div className="flex flex-grow flex-col p-6">
                     <div className="mb-3 flex items-center justify-between gap-3">
-                      <h3 className="text-xl font-bold text-white">{vehicle.name}</h3>
+                      <h3 className="text-xl font-bold text-white">
+                        {vehicle.name}
+                      </h3>
                       <span className="rounded-full bg-[#0EA5E9]/20 border border-[#0EA5E9]/50 px-3 py-1 text-xs font-bold text-[#38BDF8]">
                         {vehicle.tag}
                       </span>
@@ -284,7 +303,10 @@ export const LandingPage = () => {
         </section>
 
         {/* PARTNERSHIP SECTION */}
-        <section id="partnership" className="relative z-20 bg-white/5 py-24 backdrop-blur-xl border-y border-white/10 shadow-2xl">
+        <section
+          id="partnership"
+          className="relative z-20 bg-white/5 py-24 backdrop-blur-xl border-y border-white/10 shadow-2xl"
+        >
           <div className="mx-auto max-w-[1700px] px-4 sm:px-6 lg:px-10">
             <div className="perspective">
               <div className="overflow-hidden rounded-[2.5rem] bg-black/20 shadow-2xl border border-white/20 backdrop-blur-2xl">
@@ -304,7 +326,10 @@ export const LandingPage = () => {
                       Heritage meets Innovation
                     </h3>
                     <p className="mt-6 text-lg leading-relaxed text-[#BAE6FD]">
-                      JKH CG Auto brings decades of operational excellence, fused with BYD's global leadership in electric drivetrain technology. Volt-Plan is the intelligence layer making this actionable.
+                      JKH CG Auto brings decades of operational excellence,
+                      fused with BYD's global leadership in electric drivetrain
+                      technology. Volt-Plan is the intelligence layer making
+                      this actionable.
                     </p>
 
                     <div className="mt-12 grid gap-6 md:grid-cols-2">
@@ -314,11 +339,14 @@ export const LandingPage = () => {
                           Official Partner
                         </div>
                         <p className="mt-3 text-sm leading-relaxed text-[#BAE6FD]">
-                          Verified BYD Fleet Solutions partner for commercial electrification.
+                          Verified BYD Fleet Solutions partner for commercial
+                          electrification.
                         </p>
                       </div>
                       <div className="rounded-2xl bg-white/5 p-6 backdrop-blur-md border border-white/10 transition-colors hover:bg-white/10">
-                        <div className="text-4xl font-extrabold text-white">150k+</div>
+                        <div className="text-4xl font-extrabold text-white">
+                          150k+
+                        </div>
                         <p className="mt-2 text-sm leading-relaxed text-[#BAE6FD]">
                           Commercial EVs powered across global fleet operations.
                         </p>
@@ -333,13 +361,15 @@ export const LandingPage = () => {
                       className="absolute inset-0 h-full w-full object-cover opacity-60 mix-blend-luminosity"
                     />
                     <div className="absolute inset-0 bg-gradient-to-r from-black/60 to-transparent" />
-                    
+
                     {/* Floating Info Box */}
                     <div className="absolute bottom-10 right-10 z-10 w-64 rounded-2xl bg-white/10 p-6 backdrop-blur-xl border border-white/20 shadow-2xl">
                       <div className="text-xs font-bold uppercase tracking-widest text-[#BAE6FD]">
                         Operational Uptime
                       </div>
-                      <div className="mt-2 text-5xl font-extrabold text-white">99.8%</div>
+                      <div className="mt-2 text-5xl font-extrabold text-white">
+                        99.8%
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -355,7 +385,8 @@ export const LandingPage = () => {
               Ready to Electrify?
             </h2>
             <p className="mt-6 text-xl font-medium text-[#BAE6FD]">
-              Join leading fleet managers using Volt-Plan to reduce costs and future-proof logistics.
+              Join leading fleet managers using Volt-Plan to reduce costs and
+              future-proof logistics.
             </p>
             <button
               onClick={login}
@@ -371,9 +402,12 @@ export const LandingPage = () => {
         <div className="mx-auto max-w-[1700px] px-4 sm:px-6 lg:px-10">
           <div className="grid gap-12 border-b border-white/10 pb-12 md:grid-cols-[2fr_1fr_1fr]">
             <div>
-              <div className="text-2xl font-extrabold text-white">Volt-Plan</div>
+              <div className="text-2xl font-extrabold text-white">
+                Volt-Plan
+              </div>
               <p className="mt-4 max-w-sm text-base font-medium">
-                The intelligence layer for large-scale fleet electrification, built in partnership with JKH CG Auto and BYD.
+                The intelligence layer for large-scale fleet electrification,
+                built in partnership with JKH CG Auto and BYD.
               </p>
             </div>
             <div>
@@ -381,9 +415,21 @@ export const LandingPage = () => {
                 Platform
               </h5>
               <ul className="mt-6 space-y-4 font-medium">
-                <li><a href="#" className="hover:text-white transition-colors">TCO Engine</a></li>
-                <li><a href="#" className="hover:text-white transition-colors">ESG Reporter</a></li>
-                <li><a href="#" className="hover:text-white transition-colors">Fleet Match</a></li>
+                <li>
+                  <a href="#" className="hover:text-white transition-colors">
+                    TCO Engine
+                  </a>
+                </li>
+                <li>
+                  <a href="#" className="hover:text-white transition-colors">
+                    ESG Reporter
+                  </a>
+                </li>
+                <li>
+                  <a href="#" className="hover:text-white transition-colors">
+                    Fleet Match
+                  </a>
+                </li>
               </ul>
             </div>
             <div>
@@ -391,24 +437,46 @@ export const LandingPage = () => {
                 Legal
               </h5>
               <ul className="mt-6 space-y-4 font-medium">
-                <li><a href="#" className="hover:text-white transition-colors">Privacy Policy</a></li>
-                <li><a href="#" className="hover:text-white transition-colors">Terms of Service</a></li>
-                <li><a href="#" className="hover:text-white transition-colors">API Documentation</a></li>
+                <li>
+                  <a href="#" className="hover:text-white transition-colors">
+                    Privacy Policy
+                  </a>
+                </li>
+                <li>
+                  <a href="#" className="hover:text-white transition-colors">
+                    Terms of Service
+                  </a>
+                </li>
+                <li>
+                  <a href="#" className="hover:text-white transition-colors">
+                    API Documentation
+                  </a>
+                </li>
               </ul>
             </div>
           </div>
           <div className="flex flex-col items-center justify-between gap-6 pt-8 md:flex-row font-medium">
             <span>
-              © 2026 Volt Plan BTO. Industrial Intelligence for Fleet Decarbonization.
+              © 2026 Volt Plan BTO. Industrial Intelligence for Fleet
+              Decarbonization.
             </span>
             <div className="flex items-center gap-4">
-              <a href="#" className="flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-white transition-colors hover:bg-[#0EA5E9]">
+              <a
+                href="#"
+                className="flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-white transition-colors hover:bg-[#0EA5E9]"
+              >
                 <Globe size={18} />
               </a>
-              <a href="#" className="flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-white transition-colors hover:bg-[#0EA5E9]">
+              <a
+                href="#"
+                className="flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-white transition-colors hover:bg-[#0EA5E9]"
+              >
                 <Shield size={18} />
               </a>
-              <a href="#" className="flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-white transition-colors hover:bg-[#0EA5E9]">
+              <a
+                href="#"
+                className="flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-white transition-colors hover:bg-[#0EA5E9]"
+              >
                 <Share2 size={18} />
               </a>
             </div>
@@ -418,4 +486,3 @@ export const LandingPage = () => {
     </div>
   );
 };
-

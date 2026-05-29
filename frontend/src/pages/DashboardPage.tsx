@@ -108,11 +108,11 @@ export const DashboardPage = () => {
 
 	return (
 		<div className="space-y-6">
-			<div className="relative overflow-hidden rounded-3xl border border-white/60 bg-gradient-to-br from-[#f7fbff] via-white to-[#eef4fb] p-6 shadow-[0_20px_50px_rgba(11,20,38,0.08)] sm:p-8">
+			<div className="relative overflow-hidden rounded-3xl border border-white/10 bg-white/5 p-6 backdrop-blur-xl shadow-soft sm:p-8">
 				<div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(2,40,89,0.08),transparent_28%),radial-gradient(circle_at_bottom_left,rgba(28,203,240,0.10),transparent_30%)]" />
 				<div className="relative flex flex-wrap items-start justify-between gap-6">
 					<div className="max-w-2xl space-y-3">
-						<div className="inline-flex items-center gap-2 rounded-full border border-[#bcd3ea] bg-white/80 px-3 py-1 text-xs font-semibold uppercase tracking-[0.14em] text-[#0b3a7a]">
+						<div className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 text-white px-3 py-1 text-xs font-semibold uppercase tracking-[0.14em] backdrop-blur-md">
 							<Sparkles className="h-3.5 w-3.5" />
 							Operations Overview
 						</div>
@@ -128,14 +128,14 @@ export const DashboardPage = () => {
 							<Button asChild className="shadow-sm">
 								<Link to="/modules/tco">Start new analysis</Link>
 							</Button>
-							<Button asChild variant="outline" className="border-[#c9d8ea] bg-white/70">
+							<Button asChild variant="outline" className="border-white/20 bg-white/5 text-white hover:bg-white/10">
 								<Link to="/reports">View reports</Link>
 							</Button>
 						</div>
 					</div>
 
 					<div className="grid min-w-[280px] gap-3 sm:grid-cols-3 lg:min-w-[420px] lg:grid-cols-3">
-						<div className="rounded-2xl border border-white/70 bg-white/70 p-4 shadow-sm backdrop-blur">
+						<div className="rounded-2xl border border-white/10 bg-white/10 p-4 shadow-soft backdrop-blur-md text-white">
 							<p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
 								Sessions
 							</p>
@@ -145,7 +145,7 @@ export const DashboardPage = () => {
 								Live activity
 							</div>
 						</div>
-						<div className="rounded-2xl border border-white/70 bg-white/70 p-4 shadow-sm backdrop-blur">
+						<div className="rounded-2xl border border-white/10 bg-white/10 p-4 shadow-soft backdrop-blur-md text-white">
 							<p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
 								Reports
 							</p>
@@ -155,7 +155,7 @@ export const DashboardPage = () => {
 								Generated
 							</div>
 						</div>
-						<div className="rounded-2xl border border-white/70 bg-white/70 p-4 shadow-sm backdrop-blur">
+						<div className="rounded-2xl border border-white/10 bg-white/10 p-4 shadow-soft backdrop-blur-md text-white">
 							<p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
 								Status
 							</p>
@@ -176,7 +176,7 @@ export const DashboardPage = () => {
 			</div>
 
 			{user?.role === "admin" ? (
-				<Card className="shadow-soft border-primary/20 bg-primary/5">
+				<Card className="shadow-soft border-white/10 bg-white/5 backdrop-blur-md text-white">
 					<CardHeader>
 						<div className="flex flex-wrap items-center justify-between gap-3">
 							<CardTitle>Volt-Plan KPI Watchlist</CardTitle>
@@ -187,7 +187,7 @@ export const DashboardPage = () => {
 					</CardHeader>
 					<CardContent className="space-y-4">
 						{reviewSummary ? (
-							<p className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+							<p className="rounded-lg border border-destructive/20 bg-destructive/10 px-4 py-3 text-sm text-destructive-foreground backdrop-blur-md">
 								{reviewSummary}
 							</p>
 						) : null}
@@ -198,7 +198,7 @@ export const DashboardPage = () => {
 									label={kpi.label}
 									value={kpi.displayValue}
 									helper={`Target: ${kpi.unit === "%" ? `${kpi.target.toFixed(0)}%` : kpi.target.toLocaleString()} · ${kpi.progressPct.toFixed(1)}% of target`}
-									variant={kpi.needsReview ? "warning" : kpi.status === "on_track" ? "success" : "default"}
+									variant={kpi.needsReview ? "danger" : kpi.status === "on_track" ? "success" : "default"}
 								/>
 							))}
 						</div>
@@ -207,7 +207,7 @@ export const DashboardPage = () => {
 			) : null}
 
 			{user?.role === "sales_rep" ? (
-				<Card className="shadow-soft border-primary/20 bg-primary/5">
+				<Card className="shadow-soft border-white/10 bg-white/5 backdrop-blur-md text-white">
 					<CardHeader>
 						<CardTitle>Sales Rep View</CardTitle>
 					</CardHeader>
@@ -221,7 +221,7 @@ export const DashboardPage = () => {
 							</p>
 						</div>
 						{somCapacity ? (
-							<div className="rounded-lg border bg-background px-4 py-3">
+							<div className="rounded-lg border-white/10 bg-white/5 backdrop-blur-md px-4 py-3">
 								<p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
 									Year 1 SOM ceiling
 								</p>
@@ -247,14 +247,14 @@ export const DashboardPage = () => {
 			) : null}
 
 			<div className="grid gap-6 lg:grid-cols-[1.15fr_0.85fr]">
-				<Card className="overflow-hidden border border-white/70 bg-white/80 shadow-[0_18px_40px_rgba(11,20,38,0.06)]">
-					<CardHeader className="border-b border-slate-100 bg-gradient-to-r from-[#f8fbff] to-white">
+				<Card className="overflow-hidden border border-white/10 bg-white/5 backdrop-blur-xl shadow-soft text-white">
+					<CardHeader className="border-b border-white/10 bg-white/5 backdrop-blur-md">
 						<div className="flex items-center justify-between gap-3">
 							<div>
 								<CardTitle>Recent sessions</CardTitle>
 								<p className="mt-1 text-sm text-muted-foreground">The latest saved analysis sessions.</p>
 							</div>
-							<div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#f4f8fc] text-[#0b3a7a]">
+							<div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/20 text-white">
 								<Clock3 className="h-4 w-4" />
 							</div>
 						</div>
@@ -271,7 +271,7 @@ export const DashboardPage = () => {
 								{sessions.slice(0, 5).map((session) => (
 									<div
 										key={session.id}
-										className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200/80 bg-gradient-to-r from-white to-[#fbfdff] px-4 py-4 transition-colors hover:border-[#bcd3ea] hover:bg-[#f8fbff]"
+										className="flex items-center justify-between gap-3 rounded-2xl border border-white/10 bg-white/5 px-4 py-4 transition-colors hover:border-white/20 hover:bg-white/10 backdrop-blur-md"
 									>
 										<div className="min-w-0 flex-1">
 											<div className="flex flex-wrap items-center gap-2">
@@ -310,14 +310,14 @@ export const DashboardPage = () => {
 					</CardContent>
 				</Card>
 
-				<Card className="overflow-hidden border border-white/70 bg-white/80 shadow-[0_18px_40px_rgba(11,20,38,0.06)]">
-					<CardHeader className="border-b border-slate-100 bg-gradient-to-r from-[#f8fbff] to-white">
+				<Card className="overflow-hidden border border-white/10 bg-white/5 backdrop-blur-xl shadow-soft text-white">
+					<CardHeader className="border-b border-white/10 bg-white/5 backdrop-blur-md">
 						<div className="flex items-center justify-between gap-3">
 							<div>
 								<CardTitle>Recent reports</CardTitle>
 								<p className="mt-1 text-sm text-muted-foreground">Recent outputs ready for review.</p>
 							</div>
-							<div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#f4f8fc] text-[#0b3a7a]">
+							<div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/20 text-white">
 								<TrendingUp className="h-4 w-4" />
 							</div>
 						</div>
@@ -334,7 +334,7 @@ export const DashboardPage = () => {
 								{reports.slice(0, 5).map((report) => (
 									<div
 										key={report.id}
-										className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200/80 bg-gradient-to-r from-white to-[#fbfdff] px-4 py-4 transition-colors hover:border-[#bcd3ea] hover:bg-[#f8fbff]"
+										className="flex items-center justify-between gap-3 rounded-2xl border border-white/10 bg-white/5 px-4 py-4 transition-colors hover:border-white/20 hover:bg-white/10 backdrop-blur-md"
 									>
 										<div className="min-w-0 flex-1">
 											<p className="truncate text-sm font-semibold text-foreground">{report.clientName}</p>

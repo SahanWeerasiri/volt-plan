@@ -101,14 +101,17 @@ async def simulate_route(payload: SimulatorRequest, db: AsyncSession = Depends(g
 		charge_time_hours=charge_time_hours,
 		available_hours=depot.charging_hours_available,
 	)
-	capex = calc_depot_capex(
-		float(charger.unit_cost_lkr or 0),
-		float(charger.civil_works_cost_lkr or 0),
-		float(charger.panel_upgrade_cost_lkr or 0),
-		chargers_needed,
-	)
 	total_kw = chargers_needed * float(charger.power_kw or 0)
 	upgrade_kva = calc_demand_upgrade_kva(total_kw, depot.existing_kva)
+	charger_capex = calc_depot_capex(
+		float(charger.unit_cost_lkr or 0),
+		float(charger.civil_works_cost_lkr or 0),
+		chargers_needed,
+	)
+	panel_upgrade_capex = 0.0
+	if sim_config.panel_upgrade_cost_lkr_per_kva and upgrade_kva > 0:
+		panel_upgrade_capex = calc_panel_upgrade_cost(upgrade_kva, float(sim_config.panel_upgrade_cost_lkr_per_kva))
+	capex = charger_capex + panel_upgrade_capex
 	monthly_energy = depot.fleet_size * energy_needed_per_vehicle * depot.working_days_month
 	effective_rate = float(tariff.base_rate_per_kwh) + float(tariff.fuel_adj_surcharge or 0)
 	
