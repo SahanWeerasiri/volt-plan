@@ -14,4 +14,4 @@ frontend/dist/
 token.json
 prompts/
 *.log
-.agent/
+.agent/frontend/public/landing/*.mp4
