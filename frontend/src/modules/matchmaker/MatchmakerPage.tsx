@@ -5,7 +5,7 @@ import { StepIndicator } from "../../components/forms/StepIndicator";
 import { Card, CardContent, CardHeader, CardTitle } from "../../components/ui/Card";
 import { Button } from "../../components/ui/Button";
 import { MetricCard } from "../../components/shared/MetricCard";
-import { formatLKR } from "../../utils/formatters";
+import { formatLKR, formatNumber } from "../../utils/formatters";
 import { SaveSessionButton } from "../../components/shared/SaveSessionButton";
 import { Input } from "../../components/ui/Input";
 import { Label } from "../../components/ui/label";
@@ -225,10 +225,10 @@ export const MatchmakerPage = () => {
 							</Button>
 						</CardHeader>
 						<CardContent className="space-y-4">
-							<div className="grid gap-3 md:grid-cols-3">
+							<div className="grid gap-3 md:grid-cols-3 items-stretch">
 								<MetricCard label="Range" value={`${vehicle.rangeKm} km`} />
 								<MetricCard label="Payload" value={`${vehicle.payloadKg} kg`} />
-								<MetricCard label="Price" value={formatLKR(vehicle.priceLkr)} />
+								<MetricCard label="Price" value={formatNumber(vehicle.priceLkr)} currencyTop="LKR" />
 							</div>
 							<p className="text-sm text-muted-foreground">{vehicle.whyFits}</p>
 							<div className="flex justify-end">
