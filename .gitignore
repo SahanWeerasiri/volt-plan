@@ -12,3 +12,5 @@ frontend/dist/
 
 # Drive token
 token.json
+prompts/
+*.log
