@@ -7,18 +7,23 @@ import { BarChart3, Leaf, Zap, Shield, Globe, Share2 } from "lucide-react";
 const platformHighlights = [
   {
     icon: BarChart3,
-    title: "Financial Savings",
-    desc: "Our TCO engine identifies an average of 32% reduction in long-term operational costs compared to traditional fleets.",
+    title: "TCO Engine",
+    desc: "Model total cost of ownership, compare ICE versus EV fleets, and understand where savings come from before you commit.",
   },
   {
     icon: Leaf,
-    title: "CO2 Reduction",
-    desc: "Automated ESG reporting tracks every gram of carbon saved, making compliance and green-branding effortless for your enterprise.",
+    title: "ESG Reporter",
+    desc: "Track emissions, compliance, and sustainability gains with structured reporting that matches enterprise workflows.",
   },
   {
     icon: Zap,
-    title: "Operational Efficiency",
-    desc: "Real-time route simulation and load-balancing algorithms ensure your fleet stays on the road with optimized charging cycles.",
+    title: "Route Simulator",
+    desc: "Simulate routes, charging cycles, and depot constraints to validate operational efficiency before rollout.",
+  },
+  {
+    icon: Share2,
+    title: "Fleet Matchmaker",
+    desc: "Match the right vehicle to the right duty cycle so your rollout plan aligns with real fleet requirements.",
   },
 ];
 
@@ -54,7 +59,7 @@ export const LandingPage = () => {
   const location = useLocation();
   const { user, loading } = useAuthStore();
   const { login } = useAsgardioAuth();
-  const activeSection = location.hash || "#platform";
+  const activeSection = location.hash || "#modules";
 
   const [frameIndex, setFrameIndex] = useState(1);
   const totalFrames = 62;
@@ -147,7 +152,7 @@ export const LandingPage = () => {
             </span>
             <div className="hidden items-center gap-6 text-sm font-semibold text-slate-300 md:flex lg:gap-8">
               {[
-                ["#platform", "Platform"],
+                ["#modules", "Modules"],
                 ["#vehicles", "Vehicles"],
                 ["#partnership", "Partnership"],
                 ["#contact", "Contact"],
@@ -198,11 +203,11 @@ export const LandingPage = () => {
                   onClick={login}
                   className="rounded-full bg-gradient-to-r from-[#F97316] to-[#fb923c] px-8 py-4 text-base font-bold text-white shadow-[0_10px_30px_rgba(249,115,22,0.3)] transition-transform hover:scale-105"
                 >
-                  Start Simulation
+                  Sign in with Asgardeo
                 </button>
-                <button className="rounded-full bg-white/10 px-8 py-4 text-base font-bold text-white shadow-sm ring-1 ring-white/30 backdrop-blur-md transition-all hover:bg-white/20">
+                {/* <button className="rounded-full bg-white/10 px-8 py-4 text-base font-bold text-white shadow-sm ring-1 ring-white/30 backdrop-blur-md transition-all hover:bg-white/20">
                   View Demo
-                </button>
+                </button> */}
               </div>
 
               <div className="mt-16 grid grid-cols-3 gap-6 border-t border-white/20 pt-8">
@@ -227,18 +232,18 @@ export const LandingPage = () => {
 
         {/* PLATFORM HIGHLIGHTS */}
         <section
-          id="platform"
+          id="modules"
           className="relative z-20 mt-16 bg-white/5 backdrop-blur-xl border-y border-white/10 py-24 shadow-2xl"
         >
           <div className="mx-auto max-w-[1700px] px-4 text-center sm:px-6 lg:px-10">
             <h2 className="text-4xl font-extrabold tracking-tight text-white sm:text-5xl">
-              Industrial Intelligence
+              Platform Modules
             </h2>
             <p className="mt-4 text-lg font-medium text-[#BAE6FD]">
-              The tools you need to transition from ICE to EV with total
-              confidence.
+              The tools you use after login, presented here so the public site
+              matches the actual application experience.
             </p>
-            <div className="mt-16 grid gap-8 md:grid-cols-3">
+            <div className="mt-16 grid gap-8 md:grid-cols-2 xl:grid-cols-4">
               {platformHighlights.map((item, i) => (
                 <div
                   key={item.title}
