@@ -15,3 +15,4 @@ token.json
 prompts/
 *.log
 .agent/frontend/public/landing/*.mp4
+frontend/public/landing/*.mp4
