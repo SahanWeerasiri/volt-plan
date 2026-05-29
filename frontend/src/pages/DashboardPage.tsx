@@ -177,17 +177,27 @@ export const DashboardPage = () => {
 
 			{user?.role === "admin" ? (
 				<Card className="shadow-soft border-white/10 bg-white/5 backdrop-blur-md text-white">
-					<CardHeader>
-						<div className="flex flex-wrap items-center justify-between gap-3">
-							<CardTitle>Volt-Plan KPI Watchlist</CardTitle>
-							<Badge variant={needsStrategicReview ? "destructive" : "secondary"}>
+					<CardHeader className="pb-5">
+						<div className="flex flex-wrap items-start justify-between gap-4">
+							<div className="space-y-2">
+								<CardTitle className="text-3xl font-semibold tracking-tight text-white sm:text-4xl">
+									Volt-Plan KPI Watchlist
+								</CardTitle>
+								<p className="max-w-2xl text-sm leading-relaxed text-slate-300 sm:text-base">
+									Track the year-one commercial signals that determine whether the rollout is on target.
+								</p>
+							</div>
+							<Badge
+								variant={needsStrategicReview ? "destructive" : "secondary"}
+								className="rounded-full px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.14em]"
+							>
 								{needsStrategicReview ? "Strategic review needed" : "On track"}
 							</Badge>
 						</div>
 					</CardHeader>
-					<CardContent className="space-y-4">
+					<CardContent className="space-y-5">
 						{reviewSummary ? (
-							<p className="rounded-lg border border-destructive/20 bg-destructive/10 px-4 py-3 text-sm text-destructive-foreground backdrop-blur-md">
+							<p className="rounded-2xl border border-destructive/20 bg-destructive/10 px-5 py-4 text-sm leading-relaxed text-white backdrop-blur-md sm:text-base">
 								{reviewSummary}
 							</p>
 						) : null}

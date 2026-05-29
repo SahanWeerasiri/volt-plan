@@ -21,7 +21,7 @@ export const theme: ThemeTokens = {
     "muted-foreground": "215 20% 75%",
     accent: "158 100% 33%",
     "accent-foreground": "0 0% 98%",
-    success: "158 80% 28%",
+    success: "145 65% 40%",
     "success-foreground": "0 0% 98%",
     warning: "38 92% 50%",
     "warning-foreground": "222 47% 11%",

@@ -1,23 +1,23 @@
 export const formatLKR = (value: number) =>
-	new Intl.NumberFormat("en-LK", {
+	new Intl.NumberFormat("en-US", {
 		style: "currency",
 		currency: "LKR",
 		maximumFractionDigits: 0,
 	}).format(value);
 
 export const formatNumber = (value: number) =>
-	new Intl.NumberFormat("en-LK", {
+	new Intl.NumberFormat("en-US", {
 		maximumFractionDigits: 2,
 	}).format(value);
 
 export const formatPercent = (value: number) =>
-	`${new Intl.NumberFormat("en-LK", {
+	`${new Intl.NumberFormat("en-US", {
 		maximumFractionDigits: 2,
 	}).format(value)}%`;
 
 export const formatDate = (value: Date | string) => {
 	const date = typeof value === "string" ? new Date(value) : value;
-	return new Intl.DateTimeFormat("en-LK", {
+	return new Intl.DateTimeFormat("en-US", {
 		month: "short",
 		day: "2-digit",
 		year: "numeric",
@@ -25,7 +25,7 @@ export const formatDate = (value: Date | string) => {
 };
 
 export const formatMonth = (monthIndex: number) =>
-	new Intl.DateTimeFormat("en-LK", {
+	new Intl.DateTimeFormat("en-US", {
 		month: "short",
 	}).format(new Date(2024, monthIndex, 1));
 
